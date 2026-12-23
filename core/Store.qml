@@ -46,16 +46,29 @@ Item {
         saveSettings(s)
     }
 
+    // History is only written once it is safe to: after a clean read, after a
+    // missing file (first run), or after a corrupt file has been copied aside
+    // and the copy read back byte for byte. Any other read error (permission,
+    // I/O) keeps the session in memory only, so the file on disk is never lost.
+    property bool writable: false
+    property string _corruptText: ""
+
     function update(next, urgent) {
         store.state = next
         store.dirty = true
         if (urgent) saveSoon.restart()
     }
     function saveNow() {
-        if (!store.state) return
+        if (!store.state || !store.writable) return
         ensureDirs()
         stateFile.setText(JSON.stringify(store.state) + "\n")
         store.dirty = false
+    }
+    function _ready(raw) {
+        if (store.stateLoaded) return
+        store.state = Schedule.sanitize(raw, Date.now())
+        store.stateLoaded = true
+        store.stateReady()
     }
 
     Timer { id: saveSoon; interval: 1500; onTriggered: store.saveNow() }
@@ -82,28 +95,50 @@ Item {
         printErrors: false
         atomicWrites: true
         onLoaded: {
+            if (store.stateLoaded) return
             var txt = text()
             var raw = null
             try { raw = JSON.parse(txt) } catch (e) { raw = null }
             if (raw === null && txt.trim() !== "") {
+                // Corrupt: keep writes blocked until a verified copy exists.
+                store._corruptText = txt
                 store.ensureDirs()
                 backupFile.path = store.stateDir + "/state.corrupt-" + Date.now() + ".json"
-                backupFile.setText(txt)
+                Qt.callLater(function () { backupFile.setText(store._corruptText) })
+            } else {
+                store.writable = true
             }
-            if (store.stateLoaded) return
-            store.state = Schedule.sanitize(raw, Date.now())
-            store.stateLoaded = true
-            store.stateReady()
+            store._ready(raw)
         }
         onLoadFailed: function (error) {
             if (store.stateLoaded) return
-            store.state = Schedule.defaultState(Date.now())
-            store.stateLoaded = true
-            store.stateReady()
+            if (error === FileViewError.FileNotFound) store.writable = true
+            else console.warn("omalife: could not read state.json (" + FileViewError.toString(error) + "); history will not be saved this session")
+            store._ready(null)
         }
     }
 
-    FileView { id: backupFile; printErrors: false; atomicWrites: true }
+    FileView {
+        id: backupFile
+        printErrors: false
+        atomicWrites: true
+        preload: false
+        onSaved: {
+            // Read the copy back from disk before trusting it.
+            verifyFile.path = backupFile.path
+            var back = verifyFile.text()
+            if (back === store._corruptText) {
+                store.writable = true
+                if (store.dirty) store.saveNow()
+            } else {
+                console.warn("omalife: backup of the unreadable state.json did not verify; history will not be saved this session")
+            }
+        }
+        onSaveFailed: function (error) {
+            console.warn("omalife: could not back up the unreadable state.json (" + FileViewError.toString(error) + "); history will not be saved this session")
+        }
+    }
+    FileView { id: verifyFile; printErrors: false; preload: false; blockLoading: true }
 
-    Component.onDestruction: if (store.stateLoaded && store.dirty) store.saveNow()
+    Component.onDestruction: if (store.stateLoaded && store.writable && store.dirty) store.saveNow()
 }

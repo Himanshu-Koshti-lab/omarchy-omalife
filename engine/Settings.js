@@ -58,7 +58,7 @@ function normalize(raw) {
     enabled: bool(s.enabled, d.enabled),
     language: pick(s.language, ["auto", "en", "pt"], d.language),
     skin: typeof s.skin === "string" && /^[a-z0-9][a-z0-9._-]{0,63}$/.test(s.skin) ? s.skin : d.skin,
-    name: typeof s.name === "string" ? s.name.replace(/[\u0000-\u001f]/g, "").trim().slice(0, 24) : "",
+    name: typeof s.name === "string" ? s.name.replace(/[\u0000-\u001f<>&]/g, "").trim().slice(0, 24) : "",
     size: pick(s.size, ["small", "default", "large"], d.size),
     corner: pick(s.corner, CORNERS, d.corner),
     offset: { x: int(off.x, 0, 4000, d.offset.x), y: int(off.y, 0, 4000, d.offset.y) },

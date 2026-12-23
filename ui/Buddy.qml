@@ -154,7 +154,7 @@ PanelWindow {
         // Zz while the buddy sleeps
         Repeater {
             model: 3
-            Text {
+            Text { textFormat: Text.PlainText;
                 id: zee
                 required property int index
                 text: "z"

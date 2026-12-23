@@ -13,7 +13,7 @@ function validate(text) {
   var raw
   try { raw = JSON.parse(text) } catch (e) { return { ok: false, errors: ["skin.json is not valid JSON"] } }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return { ok: false, errors: ["skin.json must be an object"] }
-  var name = typeof raw.name === "string" ? raw.name.trim().slice(0, 24) : ""
+  var name = typeof raw.name === "string" ? raw.name.replace(/[\u0000-\u001f<>&]/g, "").trim().slice(0, 24) : ""
   if (!name) errors.push("name is required")
   var size = Math.round(Number(raw.size))
   if (!(size >= 8 && size <= 128)) errors.push("size must be 8..128 (art pixels, square)")

@@ -93,14 +93,14 @@ PanelWindow {
                     anchors.leftMargin: 12
                     anchors.verticalCenter: parent.verticalCenter
                     spacing: 2
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         text: panel.service ? panel.service.buddyName : ""
                         color: panel.fg
                         font.family: panel.font
                         font.pixelSize: Commons.Style.font.title + 4
                         font.bold: true
                     }
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         text: panel.service ? panel.t(panel.service.mood) + (panel.service.paused ? " · " + panel.t("paused") : "") : ""
                         color: panel.muted
                         font.family: panel.font
@@ -136,7 +136,7 @@ PanelWindow {
                 Item {
                     width: parent.width
                     height: 28
-                    Text {
+                    Text { textFormat: Text.PlainText;
                         anchors.verticalCenter: parent.verticalCenter
                         text: !panel.service ? "" : panel.service.pending ? "⏰ " + panel.t(panel.service.pending.habit) + "!"
                             : panel.service.paused ? panel.t("paused")
@@ -181,7 +181,7 @@ PanelWindow {
                     height: 12
                     Repeater {
                         model: panel.heat.length
-                        Text {
+                        Text { textFormat: Text.PlainText;
                             required property int index
                             readonly property var col: panel.heat[index]
                             readonly property int m: col ? Number(col[0].key.slice(5, 7)) - 1 : 0
@@ -230,7 +230,7 @@ PanelWindow {
                                         height: tip.implicitHeight + 6
                                         y: -height - 4
                                         x: Math.min(0, -width / 2)
-                                        Text {
+                                        Text { textFormat: Text.PlainText;
                                             id: tip
                                             anchors.centerIn: parent
                                             readonly property var day: panel.service ? panel.service.days[parent.parent.modelData.key] : null
@@ -266,7 +266,7 @@ PanelWindow {
             Column {
                 width: parent.width
                 spacing: 8
-                Text {
+                Text { textFormat: Text.PlainText;
                     text: (panel.showSettings ? "▾ " : "▸ ") + panel.t("settings")
                     color: panel.fg
                     font.family: panel.font
@@ -280,7 +280,7 @@ PanelWindow {
                     Item {
                         width: parent.width
                         height: 58
-                        Text { anchors.verticalCenter: parent.verticalCenter; text: panel.t("buddy"); color: panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.body }
+                        Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: panel.t("buddy"); color: panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.body }
                         Row {
                             anchors.right: parent.right
                             anchors.verticalCenter: parent.verticalCenter
@@ -296,7 +296,7 @@ PanelWindow {
                                     border.width: 1
                                     border.color: active ? panel.accent : Qt.alpha(panel.fg, 0.14)
                                     Image { anchors.horizontalCenter: parent.horizontalCenter; y: 3; width: 38; height: 38; smooth: false; source: skinTile.modelData.thumb }
-                                    Text { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: skinTile.modelData.name; color: skinTile.active ? panel.accent : panel.muted; font.family: panel.font; font.pixelSize: Commons.Style.font.caption }
+                                    Text { textFormat: Text.PlainText; anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 3; text: skinTile.modelData.name; color: skinTile.active ? panel.accent : panel.muted; font.family: panel.font; font.pixelSize: Commons.Style.font.caption }
                                     MouseArea { id: skm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: panel.service.setSetting("skin", skinTile.modelData.id) }
                                 }
                             }
@@ -358,7 +358,7 @@ PanelWindow {
     }
 
     // ---------------------------------------------------------------- kit
-    component Caption: Text {
+    component Caption: Text { textFormat: Text.PlainText;
         color: panel.muted
         font.family: panel.font
         font.pixelSize: Commons.Style.font.caption
@@ -367,8 +367,8 @@ PanelWindow {
     component Stat: Column {
         property string big: ""
         property string small: ""
-        Text { anchors.right: parent.right; text: parent.big; color: panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.title + 6; font.bold: true }
-        Text { anchors.right: parent.right; text: parent.small; color: panel.muted; font.family: panel.font; font.pixelSize: Commons.Style.font.caption }
+        Text { textFormat: Text.PlainText; anchors.right: parent.right; text: parent.big; color: panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.title + 6; font.bold: true }
+        Text { textFormat: Text.PlainText; anchors.right: parent.right; text: parent.small; color: panel.muted; font.family: panel.font; font.pixelSize: Commons.Style.font.caption }
     }
     component Btn: Rectangle {
         id: btn
@@ -380,7 +380,7 @@ PanelWindow {
         color: active ? Qt.alpha(panel.accent, 0.22) : (bm.containsMouse ? Qt.alpha(panel.fg, 0.10) : Qt.alpha(panel.fg, 0.04))
         border.width: 1
         border.color: active ? panel.accent : Qt.alpha(panel.fg, bm.containsMouse ? 0.3 : 0.14)
-        Text { id: bt; anchors.centerIn: parent; text: btn.text; color: btn.active ? panel.accent : panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.bodySmall }
+        Text { textFormat: Text.PlainText; id: bt; anchors.centerIn: parent; text: btn.text; color: btn.active ? panel.accent : panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.bodySmall }
         MouseArea { id: bm; anchors.fill: parent; hoverEnabled: true; cursorShape: Qt.PointingHandCursor; onClicked: btn.clicked() }
     }
     component HabitTile: Rectangle {
@@ -396,8 +396,8 @@ PanelWindow {
         Column {
             x: 10; y: 8
             spacing: 2
-            Text { text: panel.t(tile.habit); color: panel.muted; font.family: panel.font; font.pixelSize: Commons.Style.font.caption }
-            Text {
+            Text { textFormat: Text.PlainText; text: panel.t(tile.habit); color: panel.muted; font.family: panel.font; font.pixelSize: Commons.Style.font.caption }
+            Text { textFormat: Text.PlainText;
                 text: panel.service ? String(panel.service.doneToday(tile.habit)) : "0"
                 color: panel.fg
                 font.family: panel.font
@@ -411,7 +411,7 @@ PanelWindow {
             anchors.margins: 6
             width: 26; height: 26
             color: plus.containsMouse ? panel.accent : Qt.alpha(panel.fg, 0.08)
-            Text { anchors.centerIn: parent; text: "+"; color: plus.containsMouse ? panel.bg : panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.title; font.bold: true }
+            Text { textFormat: Text.PlainText; anchors.centerIn: parent; text: "+"; color: plus.containsMouse ? panel.bg : panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.title; font.bold: true }
             MouseArea {
                 id: plus
                 anchors.fill: parent
@@ -426,7 +426,7 @@ PanelWindow {
         property string habit: ""
         readonly property var cfg: panel.s.habits ? panel.s.habits[habit] : null
         height: 26
-        Text {
+        Text { textFormat: Text.PlainText;
             anchors.verticalCenter: parent.verticalCenter
             text: panel.t(hs.habit)
             color: panel.fg
@@ -438,7 +438,7 @@ PanelWindow {
             anchors.verticalCenter: parent.verticalCenter
             spacing: 6
             Btn { text: "−"; visible: !!hs.cfg && hs.cfg.on; onClicked: panel.service.setHabit(hs.habit, "every", Math.max(5, hs.cfg.every - 5)) }
-            Text {
+            Text { textFormat: Text.PlainText;
                 width: 120
                 horizontalAlignment: Text.AlignHCenter
                 anchors.verticalCenter: parent.verticalCenter
@@ -459,7 +459,7 @@ PanelWindow {
         signal picked(var v)
         width: parent ? parent.width : 0
         height: 26
-        Text { anchors.verticalCenter: parent.verticalCenter; text: cr.label; color: panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.body }
+        Text { textFormat: Text.PlainText; anchors.verticalCenter: parent.verticalCenter; text: cr.label; color: panel.fg; font.family: panel.font; font.pixelSize: Commons.Style.font.body }
         Row {
             anchors.right: parent.right
             anchors.verticalCenter: parent.verticalCenter

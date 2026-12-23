@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- History is only written after a clean read. If `state.json` cannot be read (for example a permission error), the session runs in memory and the file is left untouched. A file that does not parse is copied aside and the copy is read back before the original is ever replaced.
+- Every text the buddy shows is rendered as plain text, so messages sent with `omalife say` (or names in settings and skins) can never be read as markup or load anything.
+
 ## 1.0.0 (2026-12-23)
 
 First release.

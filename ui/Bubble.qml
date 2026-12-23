@@ -43,7 +43,7 @@ Item {
             width: box.width - 24
             spacing: 6
 
-            Text {
+            Text { textFormat: Text.PlainText;
                 width: parent.width
                 text: bubble.talk ? bubble.talk.text : ""
                 color: bubble.fg
@@ -52,7 +52,7 @@ Item {
                 font.bold: !!bubble.talk && bubble.talk.ask
                 wrapMode: Text.WordWrap
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 width: parent.width
                 visible: text !== ""
                 text: bubble.talk ? (bubble.talk.sub || "") : ""
@@ -113,7 +113,7 @@ Item {
                        : (m.containsMouse ? Qt.alpha(bubble.fg, 0.12) : Qt.alpha(bubble.fg, 0.05))
         border.width: primary ? 0 : 1
         border.color: Qt.alpha(bubble.fg, quiet ? 0.12 : 0.25)
-        Text {
+        Text { textFormat: Text.PlainText;
             id: t
             anchors.centerIn: parent
             text: btn.label

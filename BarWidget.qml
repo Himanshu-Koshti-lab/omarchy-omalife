@@ -56,7 +56,7 @@ Ui.BarWidget {
                     }
                 }
             }
-            Text {
+            Text { textFormat: Text.PlainText;
                 id: streakText
                 visible: Bridge.streak > 0 && !root.vertical
                 anchors.verticalCenter: parent.verticalCenter

@@ -224,6 +224,14 @@ test("only idle is required; poses fall back", () => {
   assert.equal(r.ok, true)
   assert.equal(Skin.frame(r.skin, "drink"), "idle.png")
 })
+test("names cannot carry markup", () => {
+  const S = load("Settings.js")
+  assert(S.normalize({ name: "<img src=x>Bob&" }).name === "img src=xBob")
+  const K = load("Skin.js")
+  const r = K.validate(JSON.stringify({ name: "<b>Hi</b>", size: 32, frames: { idle: "idle.png" } }))
+  assert(r.ok && r.skin.name === "bHi/b")
+})
+
 test("path tricks are refused", () => {
   const r = plain(Skin.validate(JSON.stringify({ name: "x", size: 16, frames: { idle: "../../etc/passwd.png" } })))
   assert.equal(r.ok, false)
