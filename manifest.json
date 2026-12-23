@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "io.github.atomosdovini.omalife",
+  "name": "OmaLife",
+  "version": "1.0.0",
+  "author": "atomosdovini",
+  "license": "MIT",
+  "repository": "https://github.com/atomosdovini/omarchy-omalife",
+  "description": "A tiny pixel buddy that lives in the corner of your screen and keeps you healthy at your desk: water, stretches and walks at the right time, a mood that mirrors your day, a streak and a year of green squares. Offline and private.",
+  "kinds": ["service", "bar-widget"],
+  "keepLoaded": true,
+  "entryPoints": { "service": "Service.qml", "barWidget": "BarWidget.qml" },
+  "barWidget": {
+    "displayName": "OmaLife",
+    "description": "Your buddy's mood and streak; click for today and your year",
+    "category": "Productivity",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  }
+}

@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OmaLife: a pixel buddy that keeps you healthy at your desk · Omarchy plugin</title>
+<meta name="description" content="A tiny pixel buddy that lives in the corner of your Omarchy screen and makes sure you drink water, stretch and get up. Its mood mirrors your day. Offline, private, MIT.">
+<meta property="og:type" content="website">
+<meta property="og:title" content="OmaLife: your desk needs a friend">
+<meta property="og:description" content="A tiny pixel buddy for Omarchy that reminds you to drink water, stretch and move, and gets dramatic when you ignore it.">
+<meta property="og:image" content="https://atomosdovini.github.io/omarchy-omalife/media/hero.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#0a0d22">
+<link rel="icon" href="assets/skins/sprout/idle.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&family=Silkscreen:wght@400;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#0a0d22; --bg2:#0f1330; --card:#13183a; --line:#262c5c; --fg:#e6e9ff; --muted:#9aa2d4;
+  --mint:#7bd88f; --blue:#7aa2f7; --sky:#7cc4ff; --peach:#ffb366; --pink:#ff9ecd; --warn:#ffd166;
+  --mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,monospace; --pixel:"Silkscreen",var(--mono);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--fg);font-family:var(--mono);font-size:15px;line-height:1.6;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img.px,.px img{image-rendering:pixelated;image-rendering:crisp-edges}
+a{color:var(--blue);text-decoration:none}
+a:hover{text-decoration:underline}
+.wrap{max-width:1140px;margin:0 auto;padding:0 24px}
+.pixel{font-family:var(--pixel);letter-spacing:.5px}
+.eyebrow{font-family:var(--pixel);color:var(--mint);font-size:13px;text-transform:uppercase;letter-spacing:2px}
+h1,h2,h3{line-height:1.15;margin:0}
+h2{font-size:clamp(28px,4vw,44px);font-weight:800;letter-spacing:-.5px}
+h3{font-size:18px}
+p{margin:0}
+.muted{color:var(--muted)}
+section{padding:110px 0;position:relative}
+
+/* nav */
+nav{position:fixed;inset:0 0 auto 0;z-index:50;backdrop-filter:blur(12px);background:rgba(10,13,34,.72);border-bottom:1px solid rgba(38,44,92,.6)}
+nav .wrap{display:flex;align-items:center;gap:22px;height:62px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--pixel);font-size:18px;color:var(--fg)}
+.brand img{width:34px;height:34px}
+nav .links{margin-left:auto;display:flex;gap:20px;align-items:center;font-size:13px}
+nav .links a{color:var(--muted)}
+nav .links a:hover{color:var(--fg);text-decoration:none}
+.lang{display:flex;border:1px solid var(--line)}
+.lang button{background:none;border:0;color:var(--muted);font:600 12px var(--mono);padding:5px 9px;cursor:pointer}
+.lang button.on{background:var(--mint);color:#0a0d22}
+.btn{display:inline-flex;align-items:center;gap:8px;border:1px solid var(--line);padding:11px 18px;color:var(--fg);font:600 14px var(--mono);background:var(--card);cursor:pointer;transition:transform .12s,border-color .12s,background .12s}
+.btn:hover{transform:translateY(-1px);border-color:var(--blue);text-decoration:none}
+.btn.primary{background:var(--mint);color:#0a0d22;border-color:var(--mint)}
+.btn.primary:hover{background:#94e6a5}
+
+
+/* hero */
+.hero{position:relative;min-height:clamp(640px,100vh,920px);padding:120px 0 70px;display:flex;align-items:center;background:
+  linear-gradient(90deg,var(--bg) 0%,var(--bg) 30%,rgba(10,13,34,.55) 55%,rgba(10,13,34,.05) 100%),
+  url(assets/desk.webp) right center/cover no-repeat;}
+.hero::after{content:"";position:absolute;inset:auto 0 0 0;height:180px;background:linear-gradient(transparent,var(--bg))}
+.hero .wrap{position:relative;z-index:2;width:100%}
+.hero h1{font-size:clamp(40px,6.4vw,78px);font-weight:800;letter-spacing:-2px;max-width:640px;margin:18px 0 22px}
+.hero h1 em{font-style:normal;color:var(--mint);font-family:var(--pixel);font-weight:700;letter-spacing:0;font-size:.82em;display:inline-block}
+.hero .lead{font-size:18px;color:#c9cef5;max-width:560px}
+.install{margin-top:34px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.cmd{display:flex;align-items:stretch;border:1px solid var(--line);background:rgba(8,10,28,.92);max-width:100%}
+.cmd code{padding:13px 16px;font-size:13.5px;white-space:nowrap;overflow:auto;color:#cfe8ff}
+.cmd code b{color:var(--mint);font-weight:600}
+.cmd button{border:0;border-left:1px solid var(--line);background:var(--card);color:var(--fg);font:600 13px var(--mono);padding:0 16px;cursor:pointer;min-width:84px}
+.cmd button:hover{background:var(--line)}
+.cmd button.ok{background:var(--mint);color:#0a0d22}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:22px}
+.chip{font-size:12px;border:1px solid var(--line);padding:4px 10px;color:var(--muted);background:rgba(10,13,34,.6)}
+.chip b{color:var(--fg);font-weight:600}
+.scrollhint{position:absolute;left:50%;bottom:26px;transform:translateX(-50%);z-index:3;color:var(--muted);font-size:12px;animation:bob 1.6s steps(2) infinite}
+@keyframes bob{50%{transform:translate(-50%,-4px)}}
+
+/* demo desktop */
+.demo-grid{display:grid;grid-template-columns:1fr 1.25fr;gap:56px;align-items:center}
+@media (max-width:900px){.demo-grid{grid-template-columns:1fr}}
+.desk{position:relative;aspect-ratio:16/10;border:1px solid var(--line);background:
+  radial-gradient(1200px 500px at 80% 120%,#1d2a6b 0%,transparent 60%),
+  radial-gradient(600px 300px at 10% 0%,#241a4d 0%,transparent 60%),#0c0f26;overflow:hidden;box-shadow:0 40px 120px -40px rgba(122,162,247,.35)}
+.desk .bar{position:absolute;inset:10px 10px auto 10px;height:26px;border:1px solid #2b3270;border-radius:13px;background:rgba(14,18,48,.85);display:flex;align-items:center;padding:0 12px;gap:10px;font-size:11px;color:var(--muted)}
+.desk .bar .ws{display:flex;gap:6px}
+.desk .bar .ws i{width:7px;height:7px;border-radius:50%;background:#3a4280;display:block}
+.desk .bar .ws i.on{background:var(--blue)}
+.desk .bar .right{margin-left:auto;display:flex;gap:12px;align-items:center}
+.desk .bar .face{display:flex;align-items:center;gap:4px;color:var(--fg)}
+.desk .bar .face img{width:18px;height:18px}
+.term{position:absolute;left:4%;top:15%;width:58%;height:62%;border:1px solid #3a4285;background:rgba(9,11,30,.92);padding:14px 16px;font-size:11.5px;color:#9fb0ff;overflow:hidden}
+.term .l{white-space:nowrap}
+.term .g{color:var(--mint)} .term .y{color:var(--warn)} .term .p{color:var(--pink)}
+.term .cur{display:inline-block;width:7px;height:13px;background:var(--fg);vertical-align:-2px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.buddy{position:absolute;right:3.2%;bottom:4%;width:76px;height:76px;cursor:pointer}
+.buddy img{width:100%;height:100%;transition:transform .08s}
+.buddy img.hop{transform:translateY(-4px)}
+.bubble{position:absolute;right:3%;bottom:calc(4% + 84px);width:min(310px,60%);background:#121633;border:1px solid #3c4480;padding:12px 14px;font-size:12.5px;transform-origin:bottom right;transform:scale(.85);opacity:0;transition:transform .16s cubic-bezier(.3,1.6,.6,1),opacity .12s;pointer-events:none}
+.bubble.show{transform:scale(1);opacity:1;pointer-events:auto}
+.bubble.ask{border:2px solid var(--blue)}
+.bubble::after{content:"";position:absolute;right:26px;bottom:-9px;width:14px;height:14px;background:inherit;border-right:inherit;border-bottom:inherit;transform:rotate(45deg)}
+.bubble .t{font-weight:600}
+.bubble .s{color:var(--muted);font-size:11.5px;margin-top:5px}
+.bubble .acts{display:flex;gap:6px;margin-top:10px}
+.bubble .acts button{font:600 11.5px var(--mono);padding:6px 11px;border:1px solid #3c4480;background:transparent;color:var(--fg);cursor:pointer}
+.bubble .acts button.d{background:var(--blue);border-color:var(--blue);color:#0a0d22}
+.bubble .acts button:hover{filter:brightness(1.15)}
+.spark{position:absolute;width:6px;height:6px;background:var(--warn);pointer-events:none;animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.zz{position:absolute;font-family:var(--pixel);color:var(--mint);font-size:14px;pointer-events:none;animation:zz 2.2s ease-out forwards}
+@keyframes zz{from{opacity:0;transform:translate(0,0)}20%{opacity:1}to{opacity:0;transform:translate(10px,-34px)}}
+.demo-side h2{margin:14px 0 18px}
+.demo-side .counters{display:flex;gap:12px;margin-top:26px}
+.counter{flex:1;border:1px solid var(--line);background:var(--card);padding:12px 14px}
+.counter .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.counter .v{font-size:28px;font-weight:800}
+.tryit{margin-top:18px;font-size:13px;color:var(--warn)}
+
+/* cards */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px}
+@media (max-width:900px){.grid3{grid-template-columns:1fr}}
+.card{border:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--bg2));padding:26px;position:relative;transition:transform .15s,border-color .15s}
+.card:hover{transform:translateY(-3px);border-color:#3a438c}
+.card img{width:64px;height:64px;margin-bottom:14px}
+.card h3{margin-bottom:8px}
+.card p{color:var(--muted);font-size:14px}
+
+/* habits */
+.habits{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:46px}
+@media (max-width:900px){.habits{grid-template-columns:repeat(2,1fr)}}
+.habit{border:1px solid var(--line);background:var(--card);padding:22px 18px;text-align:center}
+.habit img{width:88px;height:88px}
+.habit .every{font-family:var(--pixel);color:var(--mint);font-size:13px;margin:8px 0 4px}
+.habit p{color:var(--muted);font-size:13px}
+
+/* stretches */
+.stretches{display:flex;gap:12px;margin-top:34px;overflow-x:auto;padding-bottom:10px;scroll-snap-type:x mandatory}
+.stretch{min-width:230px;scroll-snap-align:start;border:1px solid var(--line);background:var(--bg2);padding:16px}
+.stretch .n{font-family:var(--pixel);font-size:12px;color:var(--muted)}
+.stretch h3{font-size:15px;margin:6px 0}
+.stretch p{font-size:13px;color:var(--muted)}
+
+/* mood */
+.moods{display:flex;justify-content:space-between;gap:10px;margin-top:40px;flex-wrap:wrap}
+.mood{flex:1;min-width:120px;text-align:center;padding:16px 8px;border:1px solid var(--line);background:var(--card)}
+.mood img{width:72px;height:72px}
+.mood .w{font-family:var(--pixel);font-size:13px;margin-top:6px}
+.mood .r{font-size:11px;color:var(--muted)}
+
+/* year */
+.year{margin-top:40px;border:1px solid var(--line);background:var(--card);padding:26px}
+.year-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-bottom:18px}
+.streak{display:flex;gap:30px}
+.streak .big{font-size:40px;font-weight:800;line-height:1}
+.streak .sm{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:1px}
+.heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);gap:3px;overflow-x:auto}
+.heat i{width:13px;height:13px;display:block;background:rgba(230,233,255,.06);transition:background .4s}
+.heat i.l1{background:rgba(123,216,143,.28)}.heat i.l2{background:rgba(123,216,143,.5)}.heat i.l3{background:rgba(123,216,143,.75)}.heat i.l4{background:var(--mint)}
+.legend{display:flex;gap:4px;align-items:center;justify-content:flex-end;font-size:11px;color:var(--muted);margin-top:12px}
+.legend i{width:11px;height:11px;display:inline-block}
+
+/* buddies */
+.buddies{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:46px}
+@media (max-width:900px){.buddies{grid-template-columns:1fr}}
+.bcard{border:1px solid var(--line);background:var(--card);padding:28px;text-align:center;cursor:pointer;position:relative;overflow:hidden}
+.bcard::before{content:"";position:absolute;inset:auto -20% -60% -20%;height:80%;background:radial-gradient(closest-side,var(--glow),transparent);opacity:.25;transition:opacity .2s}
+.bcard:hover::before{opacity:.5}
+.bcard img{width:132px;height:132px;position:relative}
+.bcard h3{font-family:var(--pixel);font-size:20px;margin-top:10px;position:relative}
+.bcard p{color:var(--muted);font-size:13px;position:relative}
+.code{border:1px solid var(--line);background:#080a1d;padding:18px 20px;font-size:13px;overflow:auto;white-space:pre;color:#cfd6ff;margin-top:20px}
+.code .k{color:var(--blue)} .code .s{color:var(--mint)} .code .c{color:#6b74ad}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:40px;align-items:start;margin-top:54px}
+@media (max-width:900px){.two{grid-template-columns:1fr}}
+
+/* install */
+.steps{display:grid;gap:14px;margin-top:40px;max-width:820px}
+.step{display:grid;grid-template-columns:44px 1fr;gap:16px;align-items:start}
+.step .n{width:44px;height:44px;border:1px solid var(--mint);color:var(--mint);display:grid;place-items:center;font-family:var(--pixel);font-size:18px}
+.step h3{margin:8px 0 10px;font-size:16px}
+.step .cmd{margin-top:6px}
+
+/* faq */
+.faq{max-width:820px;margin-top:40px}
+details{border-top:1px solid var(--line);padding:16px 0}
+details:last-child{border-bottom:1px solid var(--line)}
+summary{cursor:pointer;font-weight:600;list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary::after{content:"+";color:var(--mint);font-family:var(--pixel)}
+details[open] summary::after{content:"−"}
+details p{color:var(--muted);margin-top:10px;font-size:14px}
+
+/* cta */
+.final{text-align:center;padding:120px 0 90px;background:radial-gradient(800px 300px at 50% 100%,rgba(123,216,143,.12),transparent)}
+.final .row{display:flex;justify-content:center;gap:4px;margin-bottom:22px}
+.final .row img{width:96px;height:96px}
+.final h2{margin-bottom:16px}
+.final .install{justify-content:center}
+footer{border-top:1px solid var(--line);padding:30px 0;font-size:12px;color:var(--muted)}
+footer .wrap{display:flex;gap:20px;flex-wrap:wrap;justify-content:space-between}
+
+/* the page buddy */
+#pal{position:fixed;right:22px;bottom:18px;z-index:60;width:72px;height:72px;cursor:pointer;transition:transform .5s cubic-bezier(.3,1.5,.6,1);transform:translateY(130px)}
+#pal.in{transform:none}
+#pal img{width:100%;height:100%}
+#palBubble{position:fixed;right:20px;bottom:100px;z-index:60;width:280px}
+#palBubble.bubble{position:fixed}
+
+.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s,transform .6s}
+html.shot .reveal{opacity:1;transform:none}
+.reveal.on{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.reveal{opacity:1;transform:none}}
+@media (max-width:760px){nav .links a:not(.keep){display:none} nav .links a.keep:not(.btn){display:none} nav .links{gap:10px}
+  .hero{background:linear-gradient(180deg,rgba(10,13,34,.7),rgba(10,13,34,.92) 40%,var(--bg)),url(assets/desk.webp) 70% center/cover no-repeat}
+  .desk{aspect-ratio:4/5} .term{width:88%;height:44%} .scrollhint{display:none} section{padding:80px 0}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="wrap">
+    <a class="brand" href="#top"><img class="px" src="assets/skins/sprout/idle.png" alt="">OmaLife</a>
+    <div class="links">
+      <a href="#demo" data-i="nav.demo">Demo</a>
+      <a href="#how" data-i="nav.how">How it works</a>
+      <a href="#buddies" data-i="nav.buddies">Buddies</a>
+      <a href="#faq">FAQ</a>
+      <a class="keep" href="https://github.com/atomosdovini/omarchy-omalife">GitHub</a>
+      <div class="lang"><button data-l="en" class="on">EN</button><button data-l="pt">PT</button></div>
+      <a class="btn primary keep" href="#install" data-i="nav.install">Install</a>
+    </div>
+  </div>
+</nav>
+
+<header class="hero" id="top">
+  <div class="wrap">
+    <div class="eyebrow" data-i="hero.eyebrow">An Omarchy plugin</div>
+    <h1 data-i="hero.title" data-html>Your desk needs a <em>friend.</em></h1>
+    <p class="lead" data-i="hero.lead">OmaLife is a tiny pixel buddy that lives in the corner of your screen. It makes sure you drink water, stretch your neck and get up now and then. Ignore it and it gets dramatic.</p>
+    <div class="install">
+      <div class="cmd"><code><b>$</b> omarchy plugin add https://github.com/atomosdovini/omarchy-omalife --enable</code><button data-copy="omarchy plugin add https://github.com/atomosdovini/omarchy-omalife --enable" data-i="copy">Copy</button></div>
+    </div>
+    <div class="chips">
+      <span class="chip" data-i="chip1" data-html><b>Offline</b>, no accounts</span>
+      <span class="chip" data-i="chip2" data-html><b>1 timer</b> a minute</span>
+      <span class="chip" data-i="chip3" data-html><b>EN</b> + <b>PT-BR</b></span>
+      <span class="chip"><b>MIT</b></span>
+    </div>
+  </div>
+  <div class="scrollhint" data-i="scroll">scroll ↓</div>
+</header>
+
+<section id="demo">
+  <div class="wrap demo-grid">
+    <div class="demo-side reveal">
+      <div class="eyebrow" data-i="demo.eyebrow">Try it right here</div>
+      <h2 data-i="demo.title">Not a timer. A tiny friend with opinions.</h2>
+      <p class="muted" data-i="demo.text">It blinks, breathes and naps while you work. When you've been at it too long, it waves with something small to do. Done, and it cheers. Ignore it, and it nudges, insists, and finally gives up looking disappointed.</p>
+      <div class="counters">
+        <div class="counter"><div class="k" data-i="c.today">Today</div><div class="v" id="cDone">0</div></div>
+        <div class="counter"><div class="k" data-i="c.streak">Streak</div><div class="v" id="cStreak">🔥 12</div></div>
+        <div class="counter"><div class="k" data-i="c.mood">Mood</div><div class="v" id="cMood" style="font-size:18px;padding-top:8px">fresh</div></div>
+      </div>
+      <p class="tryit" data-i="demo.try">↗ Click "Done" when it asks. Right-click it to chat.</p>
+    </div>
+    <div class="desk reveal" id="desk">
+      <div class="bar">
+        <div class="ws"><i class="on"></i><i></i><i></i><i></i></div>
+        <span style="margin:0 auto" id="clock">Wednesday 14:20</span>
+        <div class="right"><span>▂▃▅ 8%</span><span class="face"><img class="px" id="barFace" src="assets/skins/sprout/idle.png" alt=""><span id="barStreak">12</span></span><span>100% ⚡</span></div>
+      </div>
+      <div class="term" aria-hidden="true">
+        <div class="l"><span class="g">~/code/app</span> <span class="p">main</span> ❯ npm run dev</div>
+        <div class="l">  VITE v7 ready in <span class="y">412 ms</span></div>
+        <div class="l">  ➜  Local: http://localhost:5173/</div>
+        <div class="l">&nbsp;</div>
+        <div class="l"><span class="g">~/code/app</span> <span class="p">main</span> ❯ git commit -m "fix: the thing"</div>
+        <div class="l">[main 4f2a1c9] fix: the thing</div>
+        <div class="l"> 3 files changed, 41 insertions(+), 12 deletions(-)</div>
+        <div class="l">&nbsp;</div>
+        <div class="l"><span class="g">~/code/app</span> <span class="p">main</span> ❯ <span class="cur"></span></div>
+      </div>
+      <div class="bubble" id="bubble"><div class="t" id="bT"></div><div class="s" id="bS"></div><div class="acts" id="bA"><button class="d" data-a="done" data-i="b.done">✓ Done</button><button data-a="later" data-i="b.later">Later</button><button data-a="skip" data-i="b.skip">Skip</button></div></div>
+      <div class="buddy" id="buddy" title="Sprout"><img class="px" id="buddyImg" src="assets/skins/sprout/idle.png" alt="Sprout, the default OmaLife buddy"></div>
+    </div>
+  </div>
+</section>
+
+<section id="how" style="background:linear-gradient(180deg,transparent,rgba(15,19,48,.6),transparent)">
+  <div class="wrap">
+    <div class="eyebrow reveal" data-i="how.eyebrow">Why people keep it on</div>
+    <h2 class="reveal" data-i="how.title">The break reminder you won't mute.</h2>
+    <div class="grid3">
+      <div class="card reveal"><img class="px" src="assets/skins/sprout/call.png" alt=""><h3 data-i="how1.t">It asks like a friend</h3><p data-i="how1.p">One small thing at a time, with a face. Way harder to ignore than a notification, way nicer than an alarm.</p></div>
+      <div class="card reveal"><img class="px" src="assets/skins/sprout/sleep.png" alt=""><h3 data-i="how2.t">It knows you got up</h3><p data-i="how2.p">Only minutes at the keyboard count. Away 5+ minutes? That was a break: timers reset and a walk is logged for you.</p></div>
+      <div class="card reveal"><img class="px" src="assets/skins/sprout/blink.png" alt=""><h3 data-i="how3.t">It never interrupts what matters</h3><p data-i="how3.p">Quiet while a window is fullscreen (calls, films, games), during your quiet hours, or after one click on "Pause 1 h".</p></div>
+    </div>
+
+    <div class="habits">
+      <div class="habit reveal"><img class="px" src="assets/skins/drip/drink.png" alt=""><h3 data-i="h.water">Water</h3><div class="every" data-i="h.water.e">every 45 min</div><p data-i="h.water.p">A few sips. Your afternoon headache says thanks.</p></div>
+      <div class="habit reveal"><img class="px anim-neck" src="assets/skins/sprout/neck.png" alt=""><h3 data-i="h.stretch">Stretch</h3><div class="every" data-i="h.stretch.e">every 60 min</div><p data-i="h.stretch.p">Seven rotating desk stretches, one line each.</p></div>
+      <div class="habit reveal"><img class="px anim-walk" src="assets/skins/mochi/walk.png" alt=""><h3 data-i="h.move">Move</h3><div class="every" data-i="h.move.e">every 90 min</div><p data-i="h.move.p">Stand up, refill something, walk for two minutes.</p></div>
+      <div class="habit reveal"><img class="px" src="assets/skins/drip/alert.png" alt=""><h3 data-i="h.eyes">Eyes</h3><div class="every" data-i="h.eyes.e">20-20-20, optional</div><p data-i="h.eyes.p">Look 6 m away for 20 seconds. Your eyes reset.</p></div>
+    </div>
+
+    <div class="stretches reveal" id="stretches"></div>
+  </div>
+</section>
+
+<section id="mood">
+  <div class="wrap">
+    <div class="eyebrow reveal" data-i="mood.eyebrow">Gamified, gently</div>
+    <h2 class="reveal" data-i="mood.title">See your day on its face. See your year in squares.</h2>
+    <p class="muted reveal" style="max-width:720px;margin-top:16px" data-i="mood.text">Its mood follows the breaks you took today. A day keeps your streak when you took 70% of its breaks, and days away from the computer never break it. Click the buddy for your year.</p>
+    <div class="moods reveal">
+      <div class="mood"><img class="px" src="assets/skins/sprout/idle.png" alt=""><div class="w" data-i="m.fresh">fresh</div><div class="r" data-i="m.fresh.r">new day</div></div>
+      <div class="mood"><img class="px" src="assets/skins/sprout/proud.png" alt=""><div class="w" data-i="m.thriving">thriving</div><div class="r">≥ 85%</div></div>
+      <div class="mood"><img class="px" src="assets/skins/sprout/cheer.png" alt=""><div class="w" data-i="m.happy">happy</div><div class="r">≥ 65%</div></div>
+      <div class="mood"><img class="px" src="assets/skins/sprout/blink.png" alt=""><div class="w" data-i="m.okay">okay</div><div class="r">≥ 45%</div></div>
+      <div class="mood"><img class="px" src="assets/skins/sprout/sad.png" alt=""><div class="w" data-i="m.wilting">wilting</div><div class="r" data-i="m.wilting.r">please drink</div></div>
+    </div>
+    <div class="year reveal" id="year">
+      <div class="year-head">
+        <div><div class="eyebrow" style="color:var(--muted)" data-i="y.title">Your year</div><div class="muted" style="font-size:13px" id="yTotals">0 breaks</div></div>
+        <div class="streak"><div><div class="big" id="yStreak">🔥 0</div><div class="sm" data-i="y.streak">day streak</div></div><div><div class="big" id="yBest">0</div><div class="sm" data-i="y.best">best</div></div></div>
+      </div>
+      <div class="heat" id="heat"></div>
+      <div class="legend"><span data-i="y.less">Less</span><i style="background:rgba(230,233,255,.06)"></i><i style="background:rgba(123,216,143,.28)"></i><i style="background:rgba(123,216,143,.5)"></i><i style="background:rgba(123,216,143,.75)"></i><i style="background:var(--mint)"></i><span data-i="y.more">More</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="buddies" style="background:linear-gradient(180deg,transparent,rgba(15,19,48,.6),transparent)">
+  <div class="wrap">
+    <div class="eyebrow reveal" data-i="bud.eyebrow">Pick your buddy</div>
+    <h2 class="reveal" data-i="bud.title">Three built in. Yours next.</h2>
+    <div class="buddies">
+      <div class="bcard reveal" style="--glow:var(--mint)" data-skin="sprout"><img class="px" src="assets/skins/sprout/idle.png" alt="Sprout"><h3>Sprout</h3><p data-i="bud.sprout">Grows when you do. The default.</p></div>
+      <div class="bcard reveal" style="--glow:var(--sky)" data-skin="drip"><img class="px" src="assets/skins/drip/idle.png" alt="Drip"><h3>Drip</h3><p data-i="bud.drip">Personally offended by dehydration.</p></div>
+      <div class="bcard reveal" style="--glow:var(--peach)" data-skin="mochi"><img class="px" src="assets/skins/mochi/idle.png" alt="Mochi"><h3>Mochi</h3><p data-i="bud.mochi">Stretches better than you. Will show you.</p></div>
+    </div>
+    <div class="two">
+      <div class="reveal">
+        <h3 style="font-size:22px" data-i="mk.title">Make your own in ten minutes</h3>
+        <p class="muted" style="margin-top:12px" data-i="mk.text">A buddy is a folder of square PNGs and a tiny JSON file in ~/.config/omalife/skins/. Only "idle" is required; every missing pose falls back to a close one. Pixels stay crisp at any monitor scale.</p>
+        <p class="muted" style="margin-top:12px" data-i="mk.ai">The built-in three were each generated as one AI sprite sheet and cut into frames by the script in the repo. Same trick works for yours.</p>
+        <p style="margin-top:18px"><a href="https://github.com/atomosdovini/omarchy-omalife/blob/main/docs/skins.md" data-i="mk.link">Read the skin guide →</a></p>
+      </div>
+      <div class="code reveal"><span class="c">// ~/.config/omalife/skins/pixel/skin.json</span>
+{
+  <span class="k">"name"</span>: <span class="s">"Pixel"</span>,
+  <span class="k">"size"</span>: 32,
+  <span class="k">"accent"</span>: <span class="s">"#ff9ecd"</span>,
+  <span class="k">"frames"</span>: {
+    <span class="k">"idle"</span>:  <span class="s">"idle.png"</span>,
+    <span class="k">"blink"</span>: <span class="s">"blink.png"</span>,
+    <span class="k">"drink"</span>: <span class="s">"drink.png"</span>,
+    <span class="k">"cheer"</span>: <span class="s">"cheer.png"</span>
+  }
+}</div>
+    </div>
+  </div>
+</section>
+
+<section id="install">
+  <div class="wrap">
+    <div class="eyebrow reveal" data-i="in.eyebrow">Thirty seconds</div>
+    <h2 class="reveal" data-i="in.title">Install it. Meet your buddy.</h2>
+    <div class="steps">
+      <div class="step reveal"><div class="n">1</div><div><h3 data-i="in.1">Add the plugin (Omarchy 4.6 or newer)</h3><div class="cmd"><code><b>$</b> omarchy plugin add https://github.com/atomosdovini/omarchy-omalife --enable</code><button data-copy="omarchy plugin add https://github.com/atomosdovini/omarchy-omalife --enable" data-i="copy">Copy</button></div></div></div>
+      <div class="step reveal"><div class="n">2</div><div><h3 data-i="in.2">Say hi</h3><p class="muted" data-i="in.2p">Your buddy appears in the bottom-right corner and introduces itself. Click it for the panel; drag it anywhere along the edges.</p></div></div>
+      <div class="step reveal"><div class="n">3</div><div><h3 data-i="in.3">Optional: the command line</h3><div class="cmd"><code><b>$</b> ln -s ~/.config/omarchy/plugins/io.github.atomosdovini.omalife/bin/omalife ~/.local/bin/omalife</code><button data-copy="ln -s ~/.config/omarchy/plugins/io.github.atomosdovini.omalife/bin/omalife ~/.local/bin/omalife" data-i="copy">Copy</button></div><p class="muted" style="margin-top:10px;font-size:13px" data-i="in.3p">omalife status · omalife done · omalife pause 30 · omalife say "Deploy finished!"</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="faq" style="padding-top:40px">
+  <div class="wrap">
+    <h2 class="reveal" data-i="faq.title">Questions</h2>
+    <div class="faq">
+      <details><summary data-i="q1">Does it send anything anywhere?</summary><p data-i="a1">No. No network, no accounts, no telemetry. Your history is a JSON file in ~/.local/state/omalife/.</p></details>
+      <details><summary data-i="q2">Will it annoy me?</summary><p data-i="a2">It asks once, nudges twice, then lets it go. It stays quiet while a window is fullscreen, in your quiet hours and when you pause it. Every habit and interval can be changed or turned off.</p></details>
+      <details><summary data-i="q3">Does it slow anything down?</summary><p data-i="a3">It runs inside the Omarchy shell you already have: one timer a minute plus a few tiny animation timers while it's on screen. No extra process.</p></details>
+      <details><summary data-i="q4">Multiple monitors? Light themes?</summary><p data-i="a4">It sits on the monitor you choose (or the focused one) and uses your Omarchy theme colors for its bubble and panel.</p></details>
+      <details><summary data-i="q5">Can I make it stricter?</summary><p data-i="a5">Not yet. A mode that dims the screen for the length of a stretch is planned as an option.</p></details>
+      <details><summary data-i="q6">How do I remove it?</summary><p data-i="a6">omarchy plugin remove io.github.atomosdovini.omalife. Your data stays in ~/.local/state/omalife/ and ~/.config/omalife/ until you delete them.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <div class="row"><img class="px" src="assets/skins/drip/cheer.png" alt=""><img class="px" src="assets/skins/sprout/proud.png" alt=""><img class="px" src="assets/skins/mochi/cheer.png" alt=""></div>
+    <h2 data-i="final.title">Future you has a sore neck. Present you can fix that.</h2>
+    <p class="muted" data-i="final.text">Free, open source, made for Omarchy.</p>
+    <div class="install">
+      <div class="cmd"><code><b>$</b> omarchy plugin add https://github.com/atomosdovini/omarchy-omalife --enable</code><button data-copy="omarchy plugin add https://github.com/atomosdovini/omarchy-omalife --enable" data-i="copy">Copy</button></div>
+      <a class="btn" href="https://github.com/atomosdovini/omarchy-omalife">★ GitHub</a>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>OmaLife · MIT · <a href="https://github.com/atomosdovini/omarchy-omalife">source</a></span>
+    <span data-i="foot">Not medical advice. Sprites made with AI image generation, then cleaned by hand.</span>
+  </div>
+</footer>
+
+<div class="bubble" id="palBubble"><div class="t" id="pT"></div><div class="acts" id="pA"><button class="d" data-p="done" data-i="p.done">Did it!</button><button data-p="later" data-i="p.later">Later</button></div></div>
+<div id="pal" title="Psst"><img class="px" id="palImg" src="assets/skins/mochi/idle.png" alt=""></div>
+
+<script>
+if (location.search.includes("shot")) document.documentElement.classList.add("shot");
+(() => {
+const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)]
+const sk = (skin, pose) => `assets/skins/${skin}/${pose}.png`
+let lang = (localStorage.getItem("omalife-lang") || (navigator.language || "en")).toLowerCase().startsWith("pt") ? "pt" : "en"
+
+// ------------------------------------------------------------------ words
+const PT = {
+  "nav.demo":"Demo","nav.how":"Como funciona","nav.buddies":"Personagens","nav.install":"Instalar",
+  "hero.eyebrow":"Um plugin para Omarchy","hero.title":"Sua mesa precisa de um <em>amigo.</em>",
+  "hero.lead":"OmaLife é um bonequinho em pixel art que mora no canto da sua tela. Ele garante que você beba água, alongue o pescoço e levante de vez em quando. Ignora ele pra você ver o drama.",
+  "copy":"Copiar","chip1":"<b>Offline</b>, sem conta","chip2":"<b>1 timer</b> por minuto","chip3":"<b>EN</b> + <b>PT-BR</b>","scroll":"role ↓",
+  "demo.eyebrow":"Teste aqui mesmo","demo.title":"Não é um timer. É um amiguinho com opinião.",
+  "demo.text":"Ele pisca, respira e cochila enquanto você trabalha. Quando você passa do ponto, ele acena com uma coisinha pra fazer. Fez? Ele comemora. Ignorou? Ele cutuca, insiste e no fim desiste com cara de decepção.",
+  "c.today":"Hoje","c.streak":"Sequência","c.mood":"Humor","demo.try":"↗ Clique em \"Fiz\" quando ele pedir. Botão direito pra conversar.",
+  "b.done":"✓ Fiz","b.later":"Depois","b.skip":"Pular",
+  "how.eyebrow":"Por que ninguém desliga","how.title":"O lembrete de pausa que você não vai silenciar.",
+  "how1.t":"Ele pede como um amigo","how1.p":"Uma coisinha por vez, com carinha. Muito mais difícil de ignorar que uma notificação, muito mais legal que um alarme.",
+  "how2.t":"Ele sabe que você levantou","how2.p":"Só contam os minutos no teclado. Saiu por 5+ minutos? Foi uma pausa: os timers zeram e a volta é registrada.",
+  "how3.t":"Ele nunca atrapalha o que importa","how3.p":"Fica quieto com janela em tela cheia (reunião, filme, jogo), no seu horário silencioso ou depois de um clique em \"Pausar 1 h\".",
+  "h.water":"Água","h.water.e":"a cada 45 min","h.water.p":"Uns goles. Sua dor de cabeça das 16h agradece.",
+  "h.stretch":"Alongar","h.stretch.e":"a cada 60 min","h.stretch.p":"Sete alongamentos de mesa que se revezam, uma linha cada.",
+  "h.move":"Mexer","h.move.e":"a cada 90 min","h.move.p":"Levanta, enche a garrafa, anda dois minutos.",
+  "h.eyes":"Olhos","h.eyes.e":"20-20-20, opcional","h.eyes.p":"Olhe a 6 m por 20 segundos. Seus olhos resetam.",
+  "mood.eyebrow":"Gamificado, com carinho","mood.title":"Veja seu dia na carinha dele. Veja seu ano em quadradinhos.",
+  "mood.text":"O humor segue as pausas que você fez hoje. Um dia mantém a sequência quando você fez 70% das pausas, e dias longe do computador nunca quebram a sequência. Clique no bonequinho pra ver seu ano.",
+  "m.fresh":"descansado","m.fresh.r":"dia novo","m.thriving":"radiante","m.happy":"feliz","m.okay":"de boa","m.wilting":"murcho","m.wilting.r":"bebe água",
+  "y.title":"Seu ano","y.streak":"dias seguidos","y.best":"recorde","y.less":"Menos","y.more":"Mais",
+  "bud.eyebrow":"Escolha seu personagem","bud.title":"Três de fábrica. O seu é o próximo.",
+  "bud.sprout":"Cresce junto com você. O padrão.","bud.drip":"Leva desidratação pro pessoal.","bud.mochi":"Alonga melhor que você. E vai te mostrar.",
+  "mk.title":"Crie o seu em dez minutos","mk.text":"Um personagem é uma pasta com PNGs quadrados e um JSON pequeno em ~/.config/omalife/skins/. Só \"idle\" é obrigatório; toda pose que faltar cai numa parecida. Os pixels ficam nítidos em qualquer escala de monitor.",
+  "mk.ai":"Os três de fábrica foram gerados cada um como uma folha de sprites com IA e recortados em quadros pelo script do repositório. O mesmo truque funciona pro seu.","mk.link":"Leia o guia de skins →",
+  "in.eyebrow":"Trinta segundos","in.title":"Instale. Conheça seu amiguinho.","in.1":"Adicione o plugin (Omarchy 4.6 ou mais novo)","in.2":"Diga oi",
+  "in.2p":"Ele aparece no canto inferior direito e se apresenta. Clique nele pro painel; arraste pra onde quiser nas bordas.","in.3":"Opcional: a linha de comando","in.3p":"omalife status · omalife done · omalife pause 30 · omalife say \"Deploy terminou!\"",
+  "faq.title":"Perguntas","q1":"Ele manda alguma coisa pra algum lugar?","a1":"Não. Sem rede, sem conta, sem telemetria. Seu histórico é um JSON em ~/.local/state/omalife/.",
+  "q2":"Vai me encher o saco?","a2":"Ele pede uma vez, cutuca duas, e deixa pra lá. Fica quieto com janela em tela cheia, no horário silencioso e quando você pausa. Todo hábito e intervalo pode ser mudado ou desligado.",
+  "q3":"Deixa alguma coisa lenta?","a3":"Ele roda dentro do shell do Omarchy que você já tem: um timer por minuto e uns timers de animação pequenos enquanto está na tela. Nenhum processo extra.",
+  "q4":"Vários monitores? Temas claros?","a4":"Ele fica no monitor que você escolher (ou no que estiver em foco) e usa as cores do seu tema do Omarchy no balão e no painel.",
+  "q5":"Dá pra deixar mais rígido?","a5":"Ainda não. Um modo que escurece a tela durante o alongamento está planejado como opção.",
+  "q6":"Como eu removo?","a6":"omarchy plugin remove io.github.atomosdovini.omalife. Seus dados ficam em ~/.local/state/omalife/ e ~/.config/omalife/ até você apagar.",
+  "final.title":"O você do futuro tá com dor no pescoço. O você de agora pode resolver isso.","final.text":"Grátis, open source, feito pro Omarchy.",
+  "foot":"Não é conselho médico. Sprites feitos com geração de imagem por IA, depois limpos à mão.",
+  "p.done":"Fiz!","p.later":"Depois"
+}
+const EN_CACHE = {}
+function applyLang() {
+  document.documentElement.lang = lang === "pt" ? "pt-BR" : "en"
+  $$("[data-i]").forEach(el => {
+    const k = el.dataset.i
+    if (!(k in EN_CACHE)) EN_CACHE[k] = el.dataset.html !== undefined ? el.innerHTML : el.textContent
+    const v = lang === "pt" && PT[k] ? PT[k] : EN_CACHE[k]
+    if (el.dataset.html !== undefined) el.innerHTML = v; else el.textContent = v
+  })
+  $$(".lang button").forEach(b => b.classList.toggle("on", b.dataset.l === lang))
+  renderStretches(); renderMood(); renderYearText()
+}
+$$(".lang button").forEach(b => b.onclick = () => { lang = b.dataset.l; localStorage.setItem("omalife-lang", lang); applyLang() })
+
+const W = {
+  en: {
+    water: ["Water break! A few sips, please.", "Glug glug time. Grab your water.", "Your brain is 75% water. Top it up!"],
+    stretch: ["Stretch time! Do this with me:", "Your body called. It wants a stretch:"],
+    move: ["Stand up! Walk around for 2 minutes.", "You've been sitting a while. Up we go!"],
+    nudge: ["Psst... still waiting!", "Pleeease? 30 seconds!", "Don't make me do the sad face."],
+    done: ["Yay! Proud of you.", "That's the spirit!", "Nice! +1 for future you."],
+    later: ["Okay, I'll ask again in a bit."], skip: ["Aww. Next time, okay?"], missed: ["...I'll just wait here then."],
+    chat: ["Posture check! Shoulders down.", "Blink. Blink. Thanks.", "Remember to unclench your jaw.", "You're doing great."],
+    palAsk: "You've been reading for a while. Roll your shoulders 5 times?", palDone: "Look at you! Install me and I'll do this all day.", palLater: "Fine. I'm watching you though.",
+    moods: { fresh: "fresh", thriving: "thriving", happy: "happy", okay: "okay", wilting: "wilting" }
+  },
+  pt: {
+    water: ["Hora da água! Uns goles, vai.", "Glub glub! Pega sua água.", "Seu cérebro é 75% água. Bora completar!"],
+    stretch: ["Hora de alongar! Faz comigo:", "Seu corpo ligou. Quer um alongamento:"],
+    move: ["Levanta! Dá uma volta de 2 minutos.", "Faz tempo que você tá sentado. Bora levantar!"],
+    nudge: ["Psiu... ainda esperando!", "Por favooor? 30 segundinhos!", "Não me faz fazer a cara triste."],
+    done: ["Eba! Orgulho de você.", "É isso aí!", "Boa! +1 pro você do futuro."],
+    later: ["Tá bom, pergunto de novo daqui a pouco."], skip: ["Poxa. Na próxima, combinado?"], missed: ["...vou ficar aqui esperando então."],
+    chat: ["Checagem de postura! Ombros pra baixo.", "Pisca. Pisca. Valeu.", "Lembra de soltar a mandíbula.", "Você tá indo bem."],
+    palAsk: "Você tá lendo faz um tempo. Gira os ombros 5 vezes?", palDone: "Olha você! Me instala que eu faço isso o dia todo.", palLater: "Beleza. Mas tô de olho.",
+    moods: { fresh: "descansado", thriving: "radiante", happy: "feliz", okay: "de boa", wilting: "murcho" }
+  }
+}
+const STRETCH = [
+  ["neck", "Neck tilt", "Ear to shoulder, slow. 15 s each side.", "Pescoço de lado", "Orelha no ombro, devagar. 15 s cada lado."],
+  ["reach", "Reach for the sky", "Lace your fingers, push your palms up. Breathe 3 times.", "Alcance o céu", "Entrelace os dedos e empurre as mãos pra cima. Respire 3 vezes."],
+  ["neck", "Shoulder rolls", "Roll your shoulders back 10 times. Then forward.", "Ombros em círculo", "Gire os ombros pra trás 10 vezes. Depois pra frente."],
+  ["reach", "Wrist rescue", "Arm out, gently pull your fingers back. 15 s each hand.", "Salva-punho", "Braço esticado, puxe os dedos pra trás com calma. 15 s cada mão."],
+  ["neck", "Chin tuck", "Pull your chin straight back. Hold 5 s, 5 times.", "Queixo pra trás", "Leve o queixo pra trás. Segure 5 s, 5 vezes."],
+  ["reach", "Seated twist", "Turn your chest to one side, hold the chair. 15 s each way.", "Torção sentada", "Gire o tronco pro lado segurando a cadeira. 15 s cada lado."],
+  ["reach", "Chest opener", "Hands behind your back, squeeze the shoulder blades. 20 s.", "Abre o peito", "Mãos atrás das costas, junte as escápulas. 20 s."]
+]
+const pick = a => a[Math.floor(Math.random() * a.length)]
+const w = () => W[lang]
+
+function renderStretches() {
+  const skins = ["sprout", "drip", "mochi"]
+  $("#stretches").innerHTML = STRETCH.map((s, i) => `<div class="stretch"><img class="px" style="width:56px;height:56px" src="${sk(skins[i % 3], s[0])}" alt=""><div class="n">#${i + 1}</div><h3>${lang === "pt" ? s[3] : s[1]}</h3><p>${lang === "pt" ? s[4] : s[2]}</p></div>`).join("")
+}
+
+// ------------------------------------------------------------------ copy buttons
+$$("[data-copy]").forEach(b => b.onclick = async () => {
+  try { await navigator.clipboard.writeText(b.dataset.copy) } catch (e) {}
+  b.classList.add("ok"); const t = b.textContent; b.textContent = "✓"
+  setTimeout(() => { b.classList.remove("ok"); b.textContent = lang === "pt" ? "Copiar" : "Copy" }, 1400)
+})
+
+// ------------------------------------------------------------------ sprite helper
+function Sprite(img, skin) {
+  const st = { skin, pose: "idle", hold: null, blink: false, flip: false }
+  const draw = () => {
+    const p = st.hold || (st.blink ? "blink" : st.pose)
+    const src = sk(st.skin, p)
+    if (!img.src.endsWith(src)) img.src = src
+    img.style.transform = st.flip ? "scaleX(-1)" : ""
+  }
+  setInterval(() => { if (!st.hold && st.pose === "idle") { st.blink = true; draw(); setTimeout(() => { st.blink = false; draw() }, 150) } }, 3200 + Math.random() * 1500)
+  return {
+    st, draw,
+    pose(p) { st.pose = p; draw() },
+    hold(p, ms) { st.hold = p; draw(); clearTimeout(st._h); st._h = setTimeout(() => { st.hold = null; draw() }, ms) },
+    skin(s) { st.skin = s; draw() }
+  }
+}
+// mirrored poses on the habit cards
+setInterval(() => $$(".anim-neck,.anim-walk").forEach(el => el.style.transform = el.style.transform ? "" : "scaleX(-1)"), 700)
+
+// ------------------------------------------------------------------ demo desktop
+const desk = $("#desk"), bud = Sprite($("#buddyImg"), "sprout")
+let pending = null, nudges = 0, done = 0, streak = 12, flipT = null, nudgeT = null, demoT = null
+const bubble = $("#bubble")
+function say(t, s = "", ask = false, ms = 3800) {
+  $("#bT").textContent = t; $("#bS").textContent = s; $("#bS").style.display = s ? "" : "none"
+  $("#bA").style.display = ask ? "" : "none"
+  bubble.classList.toggle("ask", ask); bubble.classList.add("show")
+  clearTimeout(say._t); if (!ask) say._t = setTimeout(() => bubble.classList.remove("show"), ms)
+}
+function sparkle(host, x, y, n = 10) {
+  for (let i = 0; i < n; i++) {
+    const s = document.createElement("i"); s.className = "spark"
+    s.style.left = x + "px"; s.style.top = y + "px"
+    s.style.setProperty("--dx", (Math.random() * 90 - 45) + "px"); s.style.setProperty("--dy", (-20 - Math.random() * 60) + "px")
+    if (Math.random() < .4) s.style.background = "var(--mint)"
+    host.appendChild(s); setTimeout(() => s.remove(), 950)
+  }
+}
+const frameFor = h => h === "water" ? "drink" : h === "move" ? "walk" : STRETCH[stretchI % STRETCH.length][0]
+let stretchI = 0
+function ask(habit) {
+  pending = habit; nudges = 0
+  let sub = ""
+  if (habit === "stretch") { const s = STRETCH[stretchI % STRETCH.length]; sub = (lang === "pt" ? s[3] + ": " + s[4] : s[1] + ": " + s[2]) }
+  say(pick(w()[habit]), sub, true)
+  let f = false
+  clearInterval(flipT); flipT = setInterval(() => { f = !f; bud.pose(f ? "call" : frameFor(habit)); $("#buddyImg").classList.toggle("hop", f); if (habit !== "water") bud.st.flip = !f && Math.random() < .5 }, 650)
+  $("#barFace").src = sk(bud.st.skin, "call")
+  clearTimeout(nudgeT); nudgeT = setTimeout(nudge, 5200)
+}
+function nudge() {
+  if (!pending) return
+  nudges++
+  if (nudges > 2) { answer("missed"); return }
+  $("#bT").textContent = w().nudge[nudges - 1]
+  desk.animate([{ transform: "none" }, { transform: "translateX(-3px)" }, { transform: "translateX(3px)" }, { transform: "none" }], { duration: 260 })
+  nudgeT = setTimeout(nudge, 4200)
+}
+function stopAsk() { clearInterval(flipT); clearTimeout(nudgeT); $("#buddyImg").classList.remove("hop"); bud.st.flip = false; bud.pose("idle"); $("#barFace").src = sk(bud.st.skin, "idle"); pending = null }
+function answer(kind) {
+  const h = pending; if (!h) return
+  stopAsk()
+  if (kind === "done") {
+    done++; if (h === "stretch") stretchI++
+    bud.hold(done % 3 === 0 ? "proud" : "cheer", 2400)
+    const r = desk.getBoundingClientRect(), b = $("#buddy").getBoundingClientRect()
+    sparkle(desk, b.left - r.left + b.width / 2, b.top - r.top + b.height / 3, 14)
+    say(pick(w().done))
+    $("#cDone").textContent = done
+    if (done === 3) { streak++; $("#cStreak").textContent = "🔥 " + streak; $("#barStreak").textContent = streak }
+  } else if (kind === "later") { say(pick(w().later)) }
+  else { bud.hold("sad", 2800); say(pick(kind === "skip" ? w().skip : w().missed)) }
+  renderMood()
+  scheduleDemo(9000)
+}
+$$("#bA button").forEach(b => b.onclick = e => { e.stopPropagation(); answer(b.dataset.a) })
+const order = ["water", "stretch", "move"]; let oi = 0
+function scheduleDemo(ms) { clearTimeout(demoT); demoT = setTimeout(() => { if (!pending && deskVisible) ask(order[oi++ % order.length]) ; else scheduleDemo(3000) }, ms) }
+$("#buddy").onclick = () => { if (pending) return say($("#bT").textContent, $("#bS").textContent, true); bud.hold("cheer", 900); say(pick(w().chat)) }
+$("#buddy").oncontextmenu = e => { e.preventDefault(); bud.hold("alert", 900); say(pick(w().chat)) }
+let deskVisible = false
+new IntersectionObserver(es => es.forEach(e => { deskVisible = e.isIntersecting; if (deskVisible && !pending && !demoT) scheduleDemo(1600) }), { threshold: .5 }).observe(desk)
+function renderMood() {
+  const asked = done + Math.max(0, 0), m = done === 0 ? "fresh" : done >= 3 ? "thriving" : "happy"
+  $("#cMood").textContent = w().moods[m]
+}
+// the clock in the fake bar
+const tick = () => { const d = new Date(); $("#clock").textContent = d.toLocaleDateString(lang === "pt" ? "pt-BR" : "en-US", { weekday: "long" }) + " " + d.toTimeString().slice(0, 5) }
+tick(); setInterval(tick, 20000)
+// Zz when you leave the demo alone
+let idleT = setTimeout(function sleepy() {
+  if (!pending && deskVisible) {
+    bud.hold("sleep", 4200)
+    const r = desk.getBoundingClientRect(), b = $("#buddy").getBoundingClientRect()
+    for (let i = 0; i < 3; i++) setTimeout(() => { const z = document.createElement("span"); z.className = "zz"; z.textContent = "z"; z.style.left = (b.right - r.left - 14) + "px"; z.style.top = (b.top - r.top + 6) + "px"; desk.appendChild(z); setTimeout(() => z.remove(), 2300) }, i * 700)
+  }
+  idleT = setTimeout(sleepy, 23000)
+}, 23000)
+
+// ------------------------------------------------------------------ year
+let yTotalsK = 0
+const heat = $("#heat"); let yStats = { total: 0, streak: 0, best: 0 }
+;(function buildYear() {
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  const cells = []
+  const today = new Date(); const start = new Date(today); start.setDate(start.getDate() - 52 * 7 - today.getDay())
+  let run = 0
+  for (let i = 0; i < 53 * 7; i++) {
+    const d = new Date(start); d.setDate(start.getDate() + i)
+    const future = d > today, dow = d.getDay(), age = (today - d) / 864e5
+    let l = 0
+    if (!future && !((dow === 0 || dow === 6) && rnd() < .75) && age < 300) {
+      const r = rnd(); l = r < .1 ? 1 : r < .28 ? 2 : r < .6 ? 3 : 4
+      if (age < 60) l = Math.max(l, 3)
+      yStats.total += 6 + Math.round(rnd() * 5)
+      if (l >= 3) { run++; yStats.best = Math.max(yStats.best, run) } else run = 0
+    }
+    const el = document.createElement("i"); el.dataset.l = future ? "" : l; if (future) el.style.visibility = "hidden"
+    heat.appendChild(el); cells.push(el)
+  }
+  yStats.streak = run
+  let shown = false
+  const fill = () => {
+    cells.forEach((c, i) => setTimeout(() => { if (c.dataset.l) c.className = "l" + c.dataset.l }, i * 4))
+    const t0 = performance.now()
+    const step = now => {
+      const k = Math.min(1, (now - t0) / 1600)
+      $("#yStreak").textContent = "🔥 " + Math.round(yStats.streak * k)
+      $("#yBest").textContent = Math.round(yStats.best * k)
+      yTotalsK = k; renderYearText()
+      if (k < 1) requestAnimationFrame(step)
+    }
+    requestAnimationFrame(step)
+  }
+  if (document.documentElement.classList.contains("shot")) { cells.forEach(c => { if (c.dataset.l) c.className = "l" + c.dataset.l }); yTotalsK = 1; $("#yStreak").textContent = "🔥 " + yStats.streak; $("#yBest").textContent = yStats.best; shown = true }
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting && !shown) { shown = true; fill() } }), { threshold: .4 }).observe($("#year"))
+})()
+function renderYearText() { $("#yTotals").textContent = lang === "pt" ? `${Math.round(yStats.total * yTotalsK)} pausas este ano` : `${Math.round(yStats.total * yTotalsK)} breaks taken this year` }
+
+// ------------------------------------------------------------------ buddy cards: cycle poses on hover
+$$(".bcard").forEach(c => {
+  const img = c.querySelector("img"), skin = c.dataset.skin, poses = ["call", "drink", "neck", "reach", "walk", "cheer", "proud", "idle"]
+  let t = null, i = 0
+  c.onmouseenter = () => { t = setInterval(() => { img.src = sk(skin, poses[i++ % poses.length]) }, 420) }
+  c.onmouseleave = () => { clearInterval(t); img.src = sk(skin, "idle") }
+  c.onclick = () => { bud.skin(skin); $("#palImg").src = sk(skin, "idle"); pal.skin(skin); document.querySelector("#demo").scrollIntoView({ behavior: "smooth" }); setTimeout(() => { if (!pending) ask("water") }, 900) }
+})
+
+// ------------------------------------------------------------------ the page buddy: after a while of reading, it asks for a stretch
+const pal = Sprite($("#palImg"), "mochi"), palB = $("#palBubble")
+setTimeout(() => $("#pal").classList.add("in"), 1200)
+let palAsked = false, palFlip = null
+setTimeout(function palAsk() {
+  if (document.hidden) return setTimeout(palAsk, 5000)
+  palAsked = true
+  $("#pT").textContent = w().palAsk; $("#pA").style.display = ""
+  palB.classList.add("show", "ask")
+  let f = false; palFlip = setInterval(() => { f = !f; pal.pose(f ? "call" : "neck") }, 650)
+}, 45000)
+function palAnswer(kind) {
+  clearInterval(palFlip); pal.pose("idle")
+  $("#pA").style.display = "none"; palB.classList.remove("ask")
+  $("#pT").textContent = kind === "done" ? w().palDone : w().palLater
+  pal.hold(kind === "done" ? "cheer" : "sad", 2400)
+  if (kind === "done") { const b = $("#pal").getBoundingClientRect(); const host = document.body; for (let i = 0; i < 12; i++) { const s = document.createElement("i"); s.className = "spark"; s.style.position = "fixed"; s.style.zIndex = 70; s.style.left = (b.left + b.width / 2) + "px"; s.style.top = (b.top + 20) + "px"; s.style.setProperty("--dx", (Math.random() * 90 - 45) + "px"); s.style.setProperty("--dy", (-20 - Math.random() * 60) + "px"); host.appendChild(s); setTimeout(() => s.remove(), 950) } }
+  setTimeout(() => palB.classList.remove("show"), 4200)
+}
+$$("#pA button").forEach(b => b.onclick = () => palAnswer(b.dataset.p))
+$("#pal").onclick = () => {
+  if (palB.classList.contains("ask")) return
+  pal.hold("cheer", 900)
+  $("#pT").textContent = pick(w().chat); $("#pA").style.display = "none"; palB.classList.add("show")
+  clearTimeout(palB._t); palB._t = setTimeout(() => palB.classList.remove("show"), 3200)
+}
+
+// ------------------------------------------------------------------ reveal on scroll
+const ro = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("on"); ro.unobserve(e.target) } }), { threshold: .12 })
+$$(".reveal").forEach(el => ro.observe(el))
+
+applyLang()
+})()
+</script>
+</body>
+</html>

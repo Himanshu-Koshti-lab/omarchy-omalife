@@ -1,0 +1,16 @@
+{
+  "skins": [
+    {
+      "id": "sprout",
+      "name": "Sprout"
+    },
+    {
+      "id": "drip",
+      "name": "Drip"
+    },
+    {
+      "id": "mochi",
+      "name": "Mochi"
+    }
+  ]
+}

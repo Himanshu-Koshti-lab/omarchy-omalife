@@ -1,0 +1,7 @@
+*.qmlc
+*.jsc
+.qmlls.ini
+.directory
+.DS_Store
+__pycache__/
+art/.venv/

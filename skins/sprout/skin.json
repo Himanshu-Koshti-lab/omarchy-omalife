@@ -1,0 +1,21 @@
+{
+  "name": "Sprout",
+  "author": "atomosdovini",
+  "license": "MIT",
+  "size": 38,
+  "accent": "#7bd88f",
+  "frames": {
+    "idle": "idle.png",
+    "blink": "blink.png",
+    "call": "call.png",
+    "alert": "alert.png",
+    "drink": "drink.png",
+    "neck": "neck.png",
+    "reach": "reach.png",
+    "walk": "walk.png",
+    "cheer": "cheer.png",
+    "sad": "sad.png",
+    "sleep": "sleep.png",
+    "proud": "proud.png"
+  }
+}

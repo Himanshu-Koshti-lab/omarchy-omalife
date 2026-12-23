@@ -1,0 +1,60 @@
+# Making a buddy
+
+A buddy (skin) is a folder:
+
+```
+~/.config/omalife/skins/<id>/
+  skin.json
+  idle.png
+  blink.png
+  ...
+```
+
+`<id>` is lowercase letters, digits, `.`, `_` or `-`. A user skin with the same id as a built-in one (`sprout`, `drip`, `mochi`) replaces it.
+
+## skin.json
+
+| Key | Required | What |
+| --- | --- | --- |
+| `name` | yes | Shown in the panel and in the buddy's lines (24 characters max) |
+| `size` | yes | Width and height of every frame in art pixels (8 to 128) |
+| `frames` | yes | Pose → PNG file name in the same folder; `idle` is required |
+| `author` | no | Credit |
+| `accent` | no | `#rrggbb` used for the sleeping "z" |
+
+## Poses
+
+| Pose | Used when | Falls back to |
+| --- | --- | --- |
+| `idle` | most of the time | (required) |
+| `blink` | every few seconds | `idle` |
+| `call` | asking for a break (alternates with the habit pose) | `alert` |
+| `alert` | eye breaks | `idle` |
+| `drink` | water | `call` |
+| `neck` | neck and shoulder stretches (mirrored back and forth) | `reach` |
+| `reach` | arm, wrist, back and chest stretches | `cheer` |
+| `walk` | walks (mirrored to look like stepping) | `idle` |
+| `cheer` | a break was taken | `proud` |
+| `proud` | the day just started counting for the streak | `idle` |
+| `sad` | skipped or missed; a wilting mood | `idle` |
+| `sleep` | you're away, or quiet hours | `blink` |
+
+## Tips
+
+- Draw every frame on the same square canvas with the feet on the same row, one empty row below. The buddy is anchored by its bottom edge.
+- Keep a dark outline: the buddy sits on every theme and wallpaper.
+- Hard pixels only (no anti-aliasing). OmaLife scales by whole device pixels.
+
+## From one AI sprite sheet
+
+The built-in buddies came from a single generated image each: 12 poses in a 4×3 grid. `art/cut.py` splits the grid, finds the art-pixel size, samples one colour per art pixel, removes glow and haze, reduces everything to a shared 16-colour palette and writes frames on one canvas with a common baseline:
+
+```bash
+python -m venv /tmp/v && /tmp/v/bin/pip install pillow numpy
+/tmp/v/bin/python art/cut.py art/source/sheet-v1.png out \
+  idle,blink,call,alert,drink,neck,reach,walk,cheer,sad,sleep,proud
+```
+
+Prompt shape that worked: *"Pixel art sprite sheet of one cute virtual pet character in classic Tamagotchi style, crisp hard pixel edges, limited palette, thick dark outline. The character: … Exactly 12 poses of the SAME character in a strict grid of 4 columns and 3 rows … Row 1: idle; blinking; waving with an exclamation mark; surprised. Row 2: drinking from a glass of water; tilting to stretch its neck; arms straight up; walking. Row 3: jumping with sparkles; sad; sleeping; proud with a star. Plain background, no text."*
+
+Then look at every frame at 1× and 4× and fix the odd pixel by hand.
