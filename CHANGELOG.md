@@ -1,6 +1,8 @@
 # Changelog
 
-## Unreleased
+## 1.1.0 (2026-12-24)
+
+Thanks to @Himanshu-Koshti-lab for Zuzu and roaming (#1).
 
 - Zuzu, a fourth built-in buddy: a curly-haired kid with flying goggles, drawn by `art/zuzu.py`.
 - Roaming: with `"roll": true` (Settings, or `omalife roll`) the buddy rolls and walks along the bottom edge and sometimes walks up the left or right wall, resting a random 2 to 25 seconds in between. It stops for questions, remarks, the pointer, pauses and sleep.
