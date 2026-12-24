@@ -57,8 +57,13 @@ PanelWindow {
     // offset from the corner; live while dragging (at the bottom only sideways)
     property real dragDX: 0
     property real dragDY: 0
-    readonly property real offX: (s.offset ? s.offset.x : 24) + dragDX
-    readonly property real offY: (s.offset ? s.offset.y : 24) + dragDY
+    // kept on screen: an offset saved on a wider monitor (or another layout)
+    // would otherwise push the buddy out of sight
+    readonly property var screenSize: service ? service.logicalSize(screen) : ({ w: 4000, h: 4000 })
+    readonly property real roomX: Math.max(0, screenSize.w - implicitWidth)
+    readonly property real roomY: Math.max(0, screenSize.h - implicitHeight)
+    readonly property real offX: Math.min(roomX, Math.max(0, (s.offset ? s.offset.x : 24) + dragDX))
+    readonly property real offY: Math.min(roomY, Math.max(0, (s.offset ? s.offset.y : 24) + dragDY))
 
     mask: Region {
         regions: [spriteRegion, bubbleRegion]

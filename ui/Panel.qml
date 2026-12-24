@@ -37,12 +37,16 @@ PanelWindow {
     exclusiveZone: 0
     anchors { bottom: isBottom; top: !isBottom; right: isRight; left: !isRight }
     margins {
-        right: isRight ? (s.offset ? s.offset.x : 24) : 0
-        left: isRight ? 0 : (s.offset ? s.offset.x : 24)
+        right: isRight ? offX : 0
+        left: isRight ? 0 : offX
         bottom: isBottom ? buddyRoom : 0
-        top: isBottom ? 0 : (s.offset ? s.offset.y : 24) + buddyRoom
+        top: isBottom ? 0 : Math.min(offY + buddyRoom, Math.max(0, screenSize.h - implicitHeight))
     }
     implicitWidth: 640
+    // same bounds as the buddy, so the panel never opens off screen
+    readonly property var screenSize: service ? service.logicalSize(screen) : ({ w: 4000, h: 4000 })
+    readonly property real offX: Math.min(Math.max(0, screenSize.w - implicitWidth), Math.max(0, s.offset ? s.offset.x : 24))
+    readonly property real offY: Math.max(0, s.offset ? s.offset.y : 24)
     implicitHeight: frame.height
 
     function open() { showSettings = false; visible = true; if (service) service.nowTick = Date.now() }

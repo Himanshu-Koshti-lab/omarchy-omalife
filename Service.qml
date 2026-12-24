@@ -139,6 +139,14 @@ Item {
             return false
         })
     }
+    // A screen's size in logical px, the unit layer margins use. On a scaled
+    // Hyprland monitor Quickshell can report physical pixels instead.
+    function logicalSize(scr) {
+        if (!scr) return { w: 4000, h: 4000 }
+        var m = Hyprland.monitorFor(scr)
+        var k = m && m.scale > 1 && (scr.width === m.width || scr.width === m.height) ? m.scale : 1
+        return { w: scr.width / k, h: scr.height / k }
+    }
     readonly property var targetScreen: {
         var want = settings.monitor || root.autoMonitor
         var sc = Quickshell.screens

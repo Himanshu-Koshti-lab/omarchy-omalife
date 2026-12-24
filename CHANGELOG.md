@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1 (2026-12-24)
+
+- The buddy and its panel always stay on screen. A position saved on a wider monitor, another layout or a scaled display (where it is counted in logical pixels) could put them out of sight.
+
 ## 1.1.0 (2026-12-24)
 
 Thanks to @Himanshu-Koshti-lab for Zuzu and roaming (#1).
