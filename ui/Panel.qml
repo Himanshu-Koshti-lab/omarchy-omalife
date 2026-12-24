@@ -25,7 +25,7 @@ PanelWindow {
     readonly property string font: Commons.Style.font.family
 
     readonly property bool isRight: String(s.corner || "bottom-right").indexOf("right") >= 0
-    readonly property bool isBottom: String(s.corner || "bottom-right").indexOf("bottom") >= 0
+    readonly property bool isBottom: String(s.corner || "bottom-right").indexOf("bottom") >= 0 || s.roll === true
     readonly property real buddyRoom: s.enabled === true ? (service && service.skin ? service.skin.size : 38) * 2 + 16 : 0
 
     screen: service ? service.targetScreen : null
@@ -39,7 +39,7 @@ PanelWindow {
     margins {
         right: isRight ? (s.offset ? s.offset.x : 24) : 0
         left: isRight ? 0 : (s.offset ? s.offset.x : 24)
-        bottom: isBottom ? (s.offset ? s.offset.y : 24) + buddyRoom : 0
+        bottom: isBottom ? buddyRoom : 0
         top: isBottom ? 0 : (s.offset ? s.offset.y : 24) + buddyRoom
     }
     implicitWidth: 640
@@ -335,6 +335,26 @@ PanelWindow {
                         value: panel.s.chatter === true
                         options: [{ v: true, t: "On" }, { v: false, t: "Off" }]
                         onPicked: function (v) { panel.service.setSetting("chatter", v) }
+                    }
+                    ChoiceRow {
+                        label: panel.t("roll")
+                        value: panel.s.roll === true
+                        options: [{ v: true, t: "On" }, { v: false, t: "Off" }]
+                        onPicked: function (v) { panel.service.setSetting("roll", v) }
+                    }
+                    ChoiceRow {
+                        visible: panel.s.roll === true && Quickshell.screens.length > 1
+                        label: panel.t("roamScreens")
+                        value: panel.s.roamScreens === true
+                        options: [{ v: true, t: "On" }, { v: false, t: "Off" }]
+                        onPicked: function (v) { panel.service.setSetting("roamScreens", v) }
+                    }
+                    ChoiceRow {
+                        visible: panel.s.roll === true
+                        label: panel.t("climbWindows")
+                        value: panel.s.climbWindows === true
+                        options: [{ v: true, t: "On" }, { v: false, t: "Off" }]
+                        onPicked: function (v) { panel.service.setSetting("climbWindows", v) }
                     }
                     ChoiceRow {
                         label: panel.t("hideFs")

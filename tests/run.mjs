@@ -18,6 +18,9 @@ const Schedule = load("Schedule.js")
 const Stats = load("Stats.js")
 const Words = load("Words.js")
 const Skin = load("Skin.js")
+const Path = load("Path.js")
+const Ledges = load("Ledges.js")
+const Air = load("Air.js")
 
 const plain = v => JSON.parse(JSON.stringify(v))
 let passed = 0, failed = 0
@@ -235,6 +238,125 @@ test("names cannot carry markup", () => {
 test("path tricks are refused", () => {
   const r = plain(Skin.validate(JSON.stringify({ name: "x", size: 16, frames: { idle: "../../etc/passwd.png" } })))
   assert.equal(r.ok, false)
+})
+
+test("roll frames: optional, plain file names only, one turn wraps", () => {
+  const make = roll => plain(Skin.validate(JSON.stringify({ name: "x", size: 16, frames: { idle: "idle.png" }, roll })))
+  assert.deepEqual(make(undefined).skin.roll, [])
+  assert.deepEqual(make(["a.png", "b.png"]).skin.roll, ["a.png", "b.png"])
+  for (const bad of [["a.png"], ["a.png", "../b.png"], "a.png", null]) assert.equal(make(bad).ok, false)
+  assert.deepEqual([0, 45, 350, 360, -45, -360].map(a => Skin.rollIndex(a, 8)), [0, 1, 0, 0, 7, 0])
+  assert.equal(Skin.rollIndex(90, 0), 0)
+})
+test("every built-in skin is valid and has its files", () => {
+  const dir = path.join(root, "skins")
+  for (const { id } of JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8")).skins) {
+    const r = plain(Skin.validate(fs.readFileSync(path.join(dir, id, "skin.json"), "utf8")))
+    assert.ok(r.ok, id)
+    for (const f of [...Object.values(r.skin.frames), ...r.skin.roll]) assert.ok(fs.existsSync(path.join(dir, id, f)), id + "/" + f)
+  }
+})
+test("roaming path: feet on the surface, corners join up, drops snap to the nearest edge", () => {
+  const W = 1000, H = 600
+  assert.deepEqual(plain(Path.place(H, W, H)), { x: 0, y: H, angle: 0 })
+  assert.deepEqual(plain(Path.place(H - 1, W, H)), { x: 0, y: H - 1, angle: 90 })
+  assert.deepEqual(plain(Path.place(H + W + 100, W, H)), { x: W, y: 500, angle: -90 })
+  for (const u of [0, 50, 599, 600, 1100, 1600, 1700, 2200]) {
+    const p = Path.place(u, W, H)
+    assert.equal(Path.nearest(p.x, p.y, W, H), u)
+  }
+})
+test("roaming: every move stays on the path, rolls stay on the floor in whole turns", () => {
+  const W = 1000, H = 600, lap = 180, seen = {}
+  let u = H + W
+  for (let i = 0; i < 5000; i++) {
+    const go = Path.next(u, W, H, lap, Math.random)
+    assert.ok(go.to >= 0 && go.to <= 2 * H + W)
+    if (go.mode === "roll") {
+      assert.equal(Path.side(u, W, H), "floor"); assert.equal(Path.side(go.to, W, H), "floor")
+      const n = Math.abs(go.to - u) / lap
+      assert.ok(n >= 0.999 && Math.abs(n - Math.round(n)) < 1e-6)
+    }
+    u = go.to
+    seen[go.mode + " " + Path.side(u, W, H)] = true
+    const ms = Path.rest(Math.random)
+    assert.ok(ms >= 2000 && ms <= 25000)
+  }
+  assert.deepEqual(Object.keys(seen).sort(), ["roll floor", "walk floor", "walk left", "walk right"])
+})
+test("other screens: nearest each way, out one side and in the other", () => {
+  const scr = (name, x, y) => ({ name, x, y, width: 1000, height: 600 })
+  const a = scr("a", 0, 0)
+  assert.deepEqual(plain(Path.neighbours(a, [a])), [])
+  assert.deepEqual(plain(Path.neighbours(a, [a, scr("mirror", 0, 0)])), [])
+  assert.deepEqual(plain(Path.neighbours(a, [scr("far", 2000, 0), scr("b", 1000, 0), a, scr("top", 0, -600)])), [{ name: "b", dir: "right" }, { name: "top", dir: "up" }])
+  assert.equal(Path.direction(a, scr("l", -1000, 50)), "left")
+  assert.equal(Path.direction(a, scr("d", 0, 600)), "down")
+  const W = 900, H = 500, foot = 4
+  const spot = u => { const p = plain(Path.place(u, W, H)); return [p.x, p.y, p.angle] }
+  const go = (dir, u, r) => { const l = Path.leave(dir, u, W, H, foot, () => r); return [spot(l.edge), spot(Path.enter(dir, l.left, W, H, foot))] }
+  assert.deepEqual(go("right", H + 10, 0), [[W, H, 0], [0, H, 0]])
+  assert.deepEqual(go("left", H + 10, 0), [[0, H, 0], [W, H, 0]])
+  assert.deepEqual(go("up", H + 10, 0.1), [[0, 0, 90], [0, H - foot, 90]])
+  assert.deepEqual(go("up", H + W + 50, 0.1), [[W, 0, -90], [W, H - foot, -90]])
+  assert.deepEqual(go("down", 20, 0.9), [[0, H - foot, 90], [0, 0, 90]])
+})
+const client = (o) => ({ address: "0x1", at: [200, 1000], size: [800, 400], workspace: { id: 1 }, monitor: 0, floating: true, focusHistoryID: 0, class: "foot", tags: [], mapped: true, hidden: false, ...o })
+const VIEW = { x: 0, y: 890, width: 1536, height: 838, workspace: 1, monitor: 0 }
+test("ledges: only windows here, with room above; title bars count", () => {
+  const find = (...c) => plain(Ledges.find(c, VIEW, 90))
+  assert.deepEqual(find(client({})), [{ id: "0x1", x: 200, y: 110, spans: [[200, 1000]] }])
+  assert.equal(find(client({ at: [200, 1030], tags: ["omarchy-titlebar*"] }))[0].y, 110)
+  assert.equal(find(client({ at: [200, 1030], tags: ["omarchy-titlebar*"], class: "google-chrome" }))[0].y, 140)
+  assert.equal(find(client({ at: [200, 1030], tags: ["omarchy-titlebar*"], floating: false }))[0].y, 140)
+  assert.deepEqual(find(client({ at: [-100, 1000] }))[0].spans, [[0, 700]])
+  for (const no of [{ workspace: { id: 2 } }, { hidden: true }, { mapped: false }, { at: [0, 890] }, { at: [0, 1720] }, { at: undefined }, { size: [40, 400] }]) assert.deepEqual(find(client(no)), [])
+  assert.equal(find(client({ workspace: { id: 2 }, pinned: true })).length, 1)
+  assert.deepEqual(find(undefined, null, {}), [])
+})
+test("ledges: the part behind another window does not count", () => {
+  const under = client({ focusHistoryID: 0 }), over = client({ address: "0x2", at: [500, 950], size: [200, 300], focusHistoryID: 1 })
+  const of = (cs, id) => plain(Ledges.byId(Ledges.find(cs, VIEW, 60), id))
+  // the list's order decides, not which was focused last
+  assert.deepEqual(of([under, over], "0x1").spans, [[200, 500], [700, 1000]])
+  assert.deepEqual(of([over, under], "0x1").spans, [[200, 1000]])
+  assert.deepEqual(of([over, { ...under, floating: false }], "0x1").spans, [[200, 500], [700, 1000]])
+  const l = of([under, over], "0x1")
+  assert.equal(Ledges.spanAt(l, 600), null)
+  assert.deepEqual(plain(Ledges.spanAt(l, 800)), [700, 1000])
+  assert.equal(Ledges.spanAt(null, 5), null)
+})
+const fly = (m, ledges, through, dt = 1 / 60) => {
+  for (let i = 0; i < 2000; i++) { m = Air.step(m, dt, 1400, 740, 90, ledges, through); if (m.landed) return m }
+  throw new Error("never landed")
+}
+test("air: jumps land where they aim, whatever the frame rate", () => {
+  const ledges = plain(Ledges.find([client({})], VIEW, 90))
+  for (const dt of [1 / 30, 1 / 60, 1 / 144]) for (const [x, tx] of [[100, 300], [700, 600], [1300, 800]]) {
+    const m = fly({ x, y: 740, ...Air.jump(x, 740, tx, 20) }, ledges, "", dt)
+    assert.equal(m.landed, "0x1"); assert.equal(m.y, 20); assert.ok(Math.abs(m.x - tx) < 45, `${x}->${tx}: ${m.x}`)
+  }
+})
+test("air: throws stay on screen and settle; falling past the ledge just left", () => {
+  const ledges = plain(Ledges.find([client({})], VIEW, 90))
+  for (const vx of [-2600, -300, 0, 900, 2600]) for (const vy of [-2600, 0, 2600]) {
+    const m = fly({ x: 700, y: 300, vx, vy }, [], "")
+    assert.equal(m.landed, "floor"); assert.ok(m.x >= 0 && m.x <= 1400); assert.equal(m.y, 740)
+  }
+  assert.equal(fly({ x: 400, y: 20, vx: 0, vy: 0 }, ledges, "0x1").landed, "floor")
+  assert.equal(fly({ x: 400, y: 0, vx: 0, vy: 0 }, ledges, "").landed, "0x1")
+})
+test("air: throw speed comes from the last moments only, and is capped", () => {
+  assert.deepEqual(plain(Air.speed([], 0)), { vx: 0, vy: 0 })
+  assert.deepEqual(plain(Air.speed([{ t: 0, x: 0, y: 0 }, { t: 50, x: 500, y: 0 }], 400)), { vx: 0, vy: 0 })
+  assert.deepEqual(plain(Air.speed([{ t: 0, x: 0, y: 0 }, { t: 50, x: 50, y: -25 }], 60)), { vx: 1000, vy: -500 })
+  const v = Air.speed([{ t: 0, x: 0, y: 0 }, { t: 10, x: 900, y: 900 }], 10)
+  assert.ok(Math.hypot(v.vx, v.vy) <= 2600.001)
+})
+test("rolling is off unless asked for", () => {
+  assert.equal(Settings.normalize({}).roll, false)
+  assert.equal(Settings.normalize({ roll: true }).roll, true)
+  assert.equal(Settings.normalize({ roll: "yes" }).roll, false)
 })
 
 console.log(`\n${passed} passed, ${failed} failed`)

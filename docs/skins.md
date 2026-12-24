@@ -19,6 +19,8 @@ A buddy (skin) is a folder:
 | `name` | yes | Shown in the panel and in the buddy's lines (24 characters max) |
 | `size` | yes | Width and height of every frame in art pixels (8 to 128) |
 | `frames` | yes | Pose → PNG file name in the same folder; `idle` is required |
+| `roll` | no | 2 to 32 PNG names: one full clockwise turn, evenly spaced, starting upright. Without it the buddy tumbles its normal pose |
+| `ground` | no | 0 to 16: empty art rows under the feet, so the buddy stands right on the bottom edge |
 | `author` | no | Credit |
 | `accent` | no | `#rrggbb` used for the sleeping "z" |
 

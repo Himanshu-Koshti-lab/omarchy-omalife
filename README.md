@@ -27,7 +27,7 @@ OmaLife is a break reminder you won't mute, because it's not a timer: it's a lit
 - **Knows you got up.** Away for 5+ minutes? That's a break: the stretch timer resets and a walk is logged for you.
 - **A mood that mirrors your day.** Fresh, thriving, happy, okay, tired, wilting. You'll see it on its face before you read any number.
 - **A streak and a year of squares.** A day counts when you took 70% of its breaks. Days you're not at the computer never break the streak. Click the buddy for today's count and a GitHub-style year.
-- **Three buddies, and room for yours.** Sprout, Drip and Mochi come built in; a skin is a folder of PNGs and a small JSON file.
+- **Four buddies, and room for yours.** Sprout, Drip, Mochi and Zuzu come built in; a skin is a folder of PNGs and a small JSON file.
 - **English and Português.** Follows your system language, or pick one.
 - **Light and private.** One timer a minute inside the Omarchy shell. No network, no accounts, no telemetry. Your history is a JSON file on your disk.
 
@@ -96,6 +96,9 @@ The rest lives in `~/.config/omalife/settings.json`, which is watched, so edits 
   "name": "",              // rename your buddy
   "layer": "top",          // "bottom" keeps it under windows
   "monitor": "",           // output name, e.g. "DP-1"; empty = focused at startup
+  "roll": false,           // true: roll and walk along the bottom and up the side walls
+  "roamScreens": true,     // when roaming, visit the other monitors too
+  "climbWindows": true,    // when roaming, jump onto windows and walk along their tops
   "reducedMotion": false
 }
 ```
@@ -107,6 +110,7 @@ omalife status          # JSON: mood, streak, next break, today
 omalife done            # answer the current break (also: later, skip)
 omalife log water       # you drank without being asked
 omalife remind stretch  # ask me right now
+omalife roll            # roaming the screen edges on or off
 omalife pause 30        # quiet for 30 minutes; omalife resume
 omalife say "Deploy finished!"
 ```

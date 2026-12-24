@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+- Zuzu, a fourth built-in buddy: a curly-haired kid with flying goggles, drawn by `art/zuzu.py`.
+- Roaming: with `"roll": true` (Settings, or `omalife roll`) the buddy rolls and walks along the bottom edge and sometimes walks up the left or right wall, resting a random 2 to 25 seconds in between. It stops for questions, remarks, the pointer, pauses and sleep.
+- In a bottom corner the buddy now stands on the screen edge; dragging moves it sideways. Skins may give `ground`, the empty art rows under the feet.
+- With several monitors a roaming buddy now and then walks over to the next one, leaving and arriving on the sides where they meet. `"roamScreens": false` keeps it on one. It never goes to a monitor showing a fullscreen window while it hides from those.
+- A roaming buddy jumps onto the windows on its screen and walks along their tops. It rides along when a window moves, and falls when it closes, gets covered or its workspace goes away. `"climbWindows": false` turns it off.
+- Throw it: drag a roaming buddy and let go, and it falls, bounces off the sides and rolls to a stop, or lands on a window. Put down gently against a wall, it stays there.
+- It comes down from a wall before it falls asleep.
+- Skins may list `roll` frames; skins without them tumble their normal pose.
+
 ## 1.0.1
 
 - History is only written after a clean read. If `state.json` cannot be read (for example a permission error), the session runs in memory and the file is left untouched. A file that does not parse is copied aside and the copy is read back before the original is ever replaced.

@@ -1,0 +1,31 @@
+{
+  "name": "Zuzu",
+  "author": "Himanshu Koshti",
+  "license": "MIT",
+  "size": 40,
+  "accent": "#a565c9",
+  "frames": {
+    "idle": "idle.png",
+    "blink": "blink.png",
+    "call": "call.png",
+    "alert": "alert.png",
+    "drink": "drink.png",
+    "neck": "neck.png",
+    "reach": "reach.png",
+    "cheer": "cheer.png",
+    "sad": "sad.png",
+    "sleep": "sleep.png",
+    "proud": "proud.png",
+    "walk": "walk.png"
+  },
+  "roll": [
+    "roll0.png",
+    "roll1.png",
+    "roll2.png",
+    "roll3.png",
+    "roll4.png",
+    "roll5.png",
+    "roll6.png",
+    "roll7.png"
+  ]
+}
