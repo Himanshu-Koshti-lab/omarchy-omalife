@@ -15,6 +15,7 @@ Usage: omalife <command> [arg]
   pause [minutes]        no reminders for a while (default 60)
   resume                 reminders back on
   show | hide | toggle   the buddy on screen
+  roll                   roaming the screen edges on or off
   say <text>             make the buddy say something (great for scripts)
 USAGE
 }
@@ -22,7 +23,7 @@ USAGE
 cmd="${1:-}"
 case "$cmd" in
   ""|-h|--help|help) usage ;;
-  status|panel|settings|done|later|skip|resume|show|hide|toggle)
+  status|panel|settings|done|later|skip|resume|show|hide|toggle|roll)
     omarchy-shell omalife "$cmd" ;;
   log|remind)
     [[ -n "${2:-}" ]] || { echo "omalife $cmd needs a habit: water, stretch, move or eyes" >&2; exit 2; }

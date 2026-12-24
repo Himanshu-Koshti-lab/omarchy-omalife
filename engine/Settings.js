@@ -31,6 +31,9 @@ function defaults() {
     quietEnd: "",
     hideFullscreen: true,
     chatter: true,             // little remarks now and then
+    roll: false,               // roll back and forth along the bottom edge
+    roamScreens: true,         // when roaming, visit the other monitors too
+    climbWindows: true,        // when roaming, jump onto windows and walk along their tops
     reducedMotion: false,
     developer: false
   }
@@ -73,6 +76,9 @@ function normalize(raw) {
     quietEnd: hhmm(s.quietEnd),
     hideFullscreen: bool(s.hideFullscreen, d.hideFullscreen),
     chatter: bool(s.chatter, d.chatter),
+    roll: bool(s.roll, d.roll),
+    roamScreens: bool(s.roamScreens, d.roamScreens),
+    climbWindows: bool(s.climbWindows, d.climbWindows),
     reducedMotion: bool(s.reducedMotion, d.reducedMotion),
     developer: s.developer === true
   }

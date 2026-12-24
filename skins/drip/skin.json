@@ -3,6 +3,7 @@
   "author": "atomosdovini",
   "license": "MIT",
   "size": 42,
+  "ground": 1,
   "accent": "#7cc4ff",
   "frames": {
     "idle": "idle.png",

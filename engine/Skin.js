@@ -26,6 +26,19 @@ function validate(text) {
     frames[p] = f
   }
   if (!frames.idle) errors.push("frames.idle is required")
+  // Optional: one full clockwise turn, evenly spaced, for rolling.
+  var roll = []
+  if (raw.roll !== undefined) {
+    var ok = Array.isArray(raw.roll) && raw.roll.length >= 2 && raw.roll.length <= 32
+    for (var j = 0; ok && j < raw.roll.length; j++) {
+      ok = typeof raw.roll[j] === "string" && /^[A-Za-z0-9_-]{1,48}\.png$/.test(raw.roll[j])
+    }
+    if (ok) roll = raw.roll.slice()
+    else errors.push("roll must be a list of 2..32 plain .png file names")
+  }
+  // Optional: empty art rows under the feet, so the buddy stands on the edge.
+  var ground = raw.ground === undefined ? 0 : Math.round(Number(raw.ground))
+  if (!(ground >= 0 && ground <= 16)) errors.push("ground must be 0..16 (empty art rows under the feet)")
   if (errors.length) return { ok: false, errors: errors }
   return {
     ok: true,
@@ -35,6 +48,8 @@ function validate(text) {
       author: typeof raw.author === "string" ? raw.author.slice(0, 60) : "",
       size: size,
       frames: frames,
+      roll: roll,
+      ground: ground,
       // pale skins read better on light themes with a soft outline; art decides
       tint: typeof raw.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(raw.accent) ? raw.accent : ""
     }
@@ -47,4 +62,10 @@ function frame(skin, pose) {
   var p = pose, guard = 0
   while (p && !skin.frames[p] && guard++ < 8) p = FALLBACK[p]
   return skin.frames[p] || skin.frames.idle
+}
+
+// Which of n evenly spaced frames shows a clockwise turn of `angle` degrees.
+function rollIndex(angle, n) {
+  if (!(n > 0)) return 0
+  return ((Math.round(angle / (360 / n)) % n) + n) % n
 }

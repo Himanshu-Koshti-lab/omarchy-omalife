@@ -12,6 +12,7 @@ import "engine/Schedule.js" as Schedule
 import "engine/Stats.js" as Stats
 import "engine/Words.js" as Words
 import "engine/Skin.js" as Skin
+import "engine/Path.js" as Path
 
 // OmaLife: a pixel buddy in the corner of the screen that reminds you to
 // drink water, stretch and move, and keeps score of how well you looked
@@ -113,11 +114,35 @@ Item {
 
     function frameUrl(pose) { return root.skin ? root.skinDir + "/" + Skin.frame(root.skin, pose) : "" }
 
+    function rollUrl(i) { return root.skin && root.skin.roll.length ? root.skinDir + "/" + root.skin.roll[i % root.skin.roll.length] : "" }
+    readonly property bool panelOpen: panel.visible
+
     // ------------------------------------------------------------ screen
     property string autoMonitor: ""
+    property string roamScreen: ""     // where a roaming buddy has wandered to; "" = its own screen
+    readonly property bool roamsScreens: settings.roll === true && settings.roamScreens === true
+    onRoamsScreensChanged: if (!roamsScreens) root.roamScreen = ""
+    readonly property string monitorSetting: settings.monitor || ""
+    onMonitorSettingChanged: root.roamScreen = ""
+    // Screens it can walk to from here. Not one with a fullscreen window when
+    // the buddy hides from those: it would vanish and stop counting time.
+    function roamTargets() {
+        if (!root.roamsScreens || !root.targetScreen) return []
+        return Path.neighbours(root.targetScreen, Quickshell.screens).filter(function (n) {
+            if (settings.hideFullscreen !== true) return true
+            var sc = Quickshell.screens
+            for (var i = 0; i < sc.length; i++) {
+                if (sc[i].name !== n.name) continue
+                var m = Hyprland.monitorFor(sc[i])
+                return !(m && m.activeWorkspace && m.activeWorkspace.hasFullscreen === true)
+            }
+            return false
+        })
+    }
     readonly property var targetScreen: {
         var want = settings.monitor || root.autoMonitor
         var sc = Quickshell.screens
+        if (root.roamScreen) for (var j = 0; j < sc.length; j++) if (sc[j].name === root.roamScreen) return sc[j]
         for (var i = 0; i < sc.length; i++) if (sc[i].name === want) return sc[i]
         return sc.length ? sc[0] : null
     }
@@ -392,6 +417,7 @@ Item {
         function show(): void { root.setShown(true) }
         function hide(): void { root.setShown(false) }
         function toggle(): string { root.setShown(root.settings.enabled !== true); return root.settings.enabled === true ? "shown" : "hidden" }
+        function roll(): string { root.setSetting("roll", root.settings.roll !== true); return root.settings.roll === true ? "rolling" : "still" }
         function say(text: string): void { root.say(String(text).slice(0, 140)) }
         function status(): string {
             return JSON.stringify({
