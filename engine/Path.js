@@ -83,6 +83,8 @@ function leave(dir, u, W, H, foot, rnd) {
   var left = at === "floor" ? rnd() < 0.5 : at === "left"
   return { edge: wallEnd(left, dir === "up", W, H, foot), dx: 0, dy: dir === "up" ? -1 : 1, left: left }
 }
+// Which way along the path `leave` goes: 1 or -1.
+function heading(way) { return way.dx || (way.left ? way.dy : -way.dy) }
 // Where it comes in on the other screen, having left by `dir`.
 function enter(dir, left, W, H, foot) {
   if (dir === "left") return H + W

@@ -20,6 +20,8 @@ A buddy (skin) is a folder:
 | `size` | yes | Width and height of every frame in art pixels (8 to 128) |
 | `frames` | yes | Pose → PNG file name in the same folder; `idle` is required |
 | `roll` | no | 2 to 32 PNG names: one full clockwise turn, evenly spaced, starting upright. Without it the buddy tumbles its normal pose |
+| `steps` | no | 2 to 32 PNG names: one full walk cycle, evenly spaced, facing left (mirrored to walk right). Without it the buddy flips its `walk` pose back and forth, which only suits one that faces you |
+| `stride` | no | 2 to 256: art pixels of ground one walk cycle covers (default 40% of `size`). A planted foot should move back `stride` / number of steps per frame, then it does not slide |
 | `ground` | no | 0 to 16: empty art rows under the feet, so the buddy stands right on the bottom edge |
 | `author` | no | Credit |
 | `accent` | no | `#rrggbb` used for the sleeping "z" |
@@ -35,7 +37,7 @@ A buddy (skin) is a folder:
 | `drink` | water | `call` |
 | `neck` | neck and shoulder stretches (mirrored back and forth) | `reach` |
 | `reach` | arm, wrist, back and chest stretches | `cheer` |
-| `walk` | walks (mirrored to look like stepping) | `idle` |
+| `walk` | walks (mirrored to look like stepping, unless the skin has `steps`) | `idle` |
 | `cheer` | a break was taken | `proud` |
 | `proud` | the day just started counting for the streak | `idle` |
 | `sad` | skipped or missed; a wilting mood | `idle` |
@@ -58,5 +60,7 @@ python -m venv /tmp/v && /tmp/v/bin/pip install pillow numpy
 ```
 
 Prompt shape that worked: *"Pixel art sprite sheet of one cute virtual pet character in classic Tamagotchi style, crisp hard pixel edges, limited palette, thick dark outline. The character: … Exactly 12 poses of the SAME character in a strict grid of 4 columns and 3 rows … Row 1: idle; blinking; waving with an exclamation mark; surprised. Row 2: drinking from a glass of water; tilting to stretch its neck; arms straight up; walking. Row 3: jumping with sparkles; sad; sleeping; proud with a star. Plain background, no text."*
+
+Mochi's walk cycle is drawn from its walk pose by `art/mochi_walk.py`.
 
 Then look at every frame at 1× and 4× and fix the odd pixel by hand.

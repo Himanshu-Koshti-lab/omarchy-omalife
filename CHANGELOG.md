@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Mochi walks: a 16-frame walk cycle, facing the way it goes, instead of one side-on pose flipped back and forth. The frames follow the ground covered, so its paws do not slide at any size.
+- Skins may list `steps`, the frames of a walk cycle, and `stride`, the ground one cycle covers.
+
 ## 1.1.1 (2026-12-24)
 
 - The buddy and its panel always stay on screen. A position saved on a wider monitor, another layout or a scaled display (where it is counted in logical pixels) could put them out of sight.
