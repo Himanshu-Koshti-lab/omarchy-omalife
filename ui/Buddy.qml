@@ -105,9 +105,14 @@ PanelWindow {
     readonly property real foot: 2 * unit
     readonly property bool rolling: rollAnim.running
     readonly property bool walking: walkAnim.running || outAnim.running || ledgeAnim.running
-    readonly property bool tumbling: rolling || airborne && thrown
+    readonly property bool rolls: !skin || skin.rolls !== false
+    readonly property bool tumbling: rolling || airborne && thrown && rolls
     readonly property real turn: airborne ? airTurn : (path - turnFrom) / (spriteSize * 0.33) * 180 / Math.PI
     readonly property int rollFrames: skin && skin.roll ? skin.roll.length : 0
+    // Standing still: a loop of its own, or the idle pose breathing and blinking.
+    readonly property int restFrames: skin && skin.rest ? skin.rest.length : 0
+    readonly property bool resting: (pose === "idle" || pose === "blink") && restFrames > 0
+    property int restFrame: 0
     // Walk frames follow the ground covered, not a clock: planted feet stay put.
     readonly property int stepFrames: skin && skin.steps ? skin.steps.length : 0
     readonly property bool stepping: pose === "walk" && stepFrames > 0
@@ -145,7 +150,7 @@ PanelWindow {
     }
     function stroll(from) {
         var go = Path.next(from, maxX, maxY, 2 * Math.PI * spriteSize * 0.33, Math.random)
-        if (go.mode === "walk") { walk(from, go.to); return }
+        if (go.mode === "walk" || !rolls) { walk(from, go.to); return }
         turnFrom = from
         rollAnim.from = from
         rollAnim.to = go.to
@@ -157,6 +162,7 @@ PanelWindow {
         goingRight = to > from
         walkAnim.from = from
         walkAnim.to = to
+        walkAnim.easing.type = Easing.Linear
         walkAnim.duration = Math.max(1, Math.abs(to - from) / 70 * 1000)
         walkAnim.start()
     }
@@ -322,14 +328,16 @@ PanelWindow {
         path = maxY + airX
         airborne = false
         if (thrown && animate && Math.abs(airVX) > 60) {
-            // roll on until the speed is gone, ending on its feet
+            // roll (or slide) on until the speed is gone, ending on its feet
             var to = maxY + Path.clamp(airX + Air.slide(airVX), 0, maxX)
+            var anim = rolls ? rollAnim : walkAnim
             turnFrom = to
-            rollAnim.from = path
-            rollAnim.to = to
-            rollAnim.easing.type = Easing.OutQuad
-            rollAnim.duration = Math.max(1, 2 * Math.abs(to - path) / Math.abs(airVX) * 1000)
-            rollAnim.start()
+            goingRight = to > path
+            anim.from = path
+            anim.to = to
+            anim.easing.type = Easing.OutQuad
+            anim.duration = Math.max(1, 2 * Math.abs(to - path) / Math.abs(airVX) * 1000)
+            anim.start()
         }
     }
     // Let go of: it falls, flies, or stays on a wall it was gently put against.
@@ -443,6 +451,12 @@ PanelWindow {
         onTriggered: win.mirrorOn = !win.mirrorOn
     }
     Timer {
+        running: win.animate && win.resting
+        repeat: true
+        interval: 200
+        onTriggered: win.restFrame = (win.restFrame + 1) % win.restFrames
+    }
+    Timer {
         // asking for a walk: steps on the spot
         running: win.animate && !win.walking && win.stepping
         repeat: true
@@ -481,13 +495,14 @@ PanelWindow {
                 // calls hop up; breathing at the bottom sinks, so the feet never leave the edge
                 // empty art rows under the feet go past the screen edge
                 y: (win.isBottom ? (win.skin ? win.skin.ground : 0) * win.unit : 0)
-                    + (win.tumbling || win.airborne || win.held || win.stepping ? 0 : win.walking ? (win.stepOn ? -win.unit : 0)
+                    + (win.tumbling || win.airborne || win.held || win.stepping || win.resting ? 0 : win.walking ? (win.stepOn ? -win.unit : 0)
                     : win.bob * win.unit * (win.pending ? -2 : win.isBottom ? 1 : -1))
                 width: win.spriteSize
                 height: win.spriteSize
                 source: !win.service ? ""
                     : win.tumbling && win.rollFrames ? win.service.rollUrl(Skin.rollIndex(win.turn, win.rollFrames))
                     : win.stepping ? win.service.stepUrl(win.stepFrame)
+                    : win.resting ? win.service.restUrl(win.restFrame)
                     : win.service.frameUrl(win.pose)
                 // a skin without roll frames tumbles its normal pose
                 rotation: win.tumbling && !win.rollFrames ? Math.round(win.turn / 45) * 45 : 0

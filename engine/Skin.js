@@ -31,9 +31,9 @@ function validate(text) {
     frames[p] = f
   }
   if (!frames.idle) errors.push("frames.idle is required")
-  // Optional: one full clockwise turn, evenly spaced, for rolling.
+  // Optional: one full clockwise turn, evenly spaced, for rolling. false = never rolls.
   var roll = []
-  if (raw.roll !== undefined) {
+  if (raw.roll !== undefined && raw.roll !== false) {
     if (fileList(raw.roll)) roll = raw.roll.slice()
     else errors.push("roll must be a list of 2..32 plain .png file names")
   }
@@ -45,6 +45,12 @@ function validate(text) {
   }
   var stride = raw.stride === undefined ? Math.round(size * 0.4) : Math.round(Number(raw.stride))
   if (steps.length && !(stride >= 2 && stride <= 256)) errors.push("stride must be 2..256 (art pixels one walk cycle covers)")
+  // Optional: a loop for standing still, blinks included.
+  var rest = []
+  if (raw.rest !== undefined) {
+    if (fileList(raw.rest)) rest = raw.rest.slice()
+    else errors.push("rest must be a list of 2..32 plain .png file names")
+  }
   // Optional: empty art rows under the feet, so the buddy stands on the edge.
   var ground = raw.ground === undefined ? 0 : Math.round(Number(raw.ground))
   if (!(ground >= 0 && ground <= 16)) errors.push("ground must be 0..16 (empty art rows under the feet)")
@@ -58,6 +64,8 @@ function validate(text) {
       size: size,
       frames: frames,
       roll: roll,
+      rolls: raw.roll !== false,
+      rest: rest,
       steps: steps,
       stride: stride,
       ground: ground,

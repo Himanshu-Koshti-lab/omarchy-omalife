@@ -260,6 +260,14 @@ test("walk frames: optional, plain file names only, in step with the ground", ()
   assert.deepEqual([0, 3, 4, 15, 16].map(a => Skin.stepIndex(a, 16, 4)), [0, 0, 1, 3, 0])
   assert.equal(Skin.stepIndex(5, 16, 0), 0)
 })
+test("rest frames are optional, and a skin may refuse to roll", () => {
+  const make = extra => plain(Skin.validate(JSON.stringify({ name: "x", size: 40, frames: { idle: "idle.png" }, ...extra })))
+  assert.deepEqual([make({}).skin.rest, make({}).skin.rolls], [[], true])
+  assert.deepEqual(make({ rest: ["a.png", "b.png"] }).skin.rest, ["a.png", "b.png"])
+  for (const bad of [["a.png"], ["a.png", "../b.png"], "a.png", false, null]) assert.equal(make({ rest: bad }).ok, false)
+  const still = make({ roll: false })
+  assert.deepEqual([still.ok, still.skin.roll, still.skin.rolls], [true, [], false])
+})
 test("leaving for another screen heads the way the path runs", () => {
   const W = 1000, H = 600, foot = 4, at = { left: 100, right: H + W + 500 }
   for (const dir of ["left", "right", "up", "down"]) for (const side of ["left", "right"]) {
@@ -277,7 +285,7 @@ test("every built-in skin is valid and has its files", () => {
   for (const { id } of JSON.parse(fs.readFileSync(path.join(dir, "index.json"), "utf8")).skins) {
     const r = plain(Skin.validate(fs.readFileSync(path.join(dir, id, "skin.json"), "utf8")))
     assert.ok(r.ok, id)
-    for (const f of [...Object.values(r.skin.frames), ...r.skin.roll, ...r.skin.steps]) assert.ok(fs.existsSync(path.join(dir, id, f)), id + "/" + f)
+    for (const f of [...Object.values(r.skin.frames), ...r.skin.roll, ...r.skin.steps, ...r.skin.rest]) assert.ok(fs.existsSync(path.join(dir, id, f)), id + "/" + f)
   }
 })
 test("roaming path: feet on the surface, corners join up, drops snap to the nearest edge", () => {

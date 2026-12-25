@@ -121,31 +121,16 @@ def melt(a, b, k):
     return min(a, b) - h * h * k / 4
 
 
-def drip(pose, t):
-    def wave(late, times=1):
-        return math.sin(2 * math.pi * (times * t - late))
+def swing(t, late, times=1):
+    return math.sin(2 * math.pi * (times * t - late))
 
-    n = t * FLOW
-    cx, cy = 17 + .8 * wave(.1), 28.3 + .8 * wave(.25)
-    rx, ry = 12 + .7 * wave(.25), 11 - .8 * wave(.25)
-    # From the belly up to the tip, each link swings a little later than the one below.
-    neck = []
-    for i in range(1, 13):
-        u = i / 12
-        neck.append((cx + 1.5 * u + 5 * u ** 2.5 + 3 * u ** 1.5 * wave(.1 + .4 * u),
-                     cy - 2 - (15.5 + 1.3 * wave(.65)) * u, .8 + 9 * (1 - u) ** 1.25))
-    # The front lip reaches out and draws the rest along.
-    lips = [(cx - 6.5 - 1.8 * wave(.75), FLOOR - 1.6, 2.6), (cx + 6, FLOOR - 2.2, 3.4)]
-    # The tail stays on the ground where it is, thins out and breaks up.
-    for i in range(4):
-        gone = (n + 8 * i) % 32
-        x = 21 + gone
-        size = (4.6, 3.6, 4.2, 3.2)[i] * max(0, 1 - gone / 19.5) ** .8
-        if size > .6:
-            lips.append((x, FLOOR - size * .55, size))
 
-    def deep_in(x, y):
-        """How far inside the water, below 0 = inside."""
+def water(size, belly, neck, lips):
+    """A drop: the belly, circles up to its tip, and circles where it wets the ground."""
+    cx, cy, rx, ry = belly
+
+    def depth(x, y):
+        """Distance to the surface, below 0 = inside."""
         d = (math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * min(rx, ry)
         for i, j, r in neck:
             d = melt(d, math.hypot(x - i, y - j) - r, 2)
@@ -153,26 +138,66 @@ def drip(pose, t):
             d = melt(d, math.hypot((x - i) / 1.2, y - j) - r, 5)
         return d
 
-    size = range(1, pose.width - 1)
-    drop = {(x, y) for x in size for y in range(1, FLOOR) if deep_in(x + .5, y + .5) < 0}
+    drop = {(x, y) for x in range(1, size[0] - 1) for y in range(1, FLOOR) if depth(x + .5, y + .5) < 0}
     drop |= {(x, y) for x in range(round(cx) - 6, round(cx) + 7) for y in range(FLOOR - 4, FLOOR)}
     # no lone pixels sticking out
     drop -= {(x, y) for x, y in drop
              if sum(q in drop for q in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))) == 1}
-    pic = Image.new("RGBA", pose.size)
+    pic = Image.new("RGBA", size)
     paint(pic, outline(drop), NAVY)
     paint(pic, drop, WATER)
-    paint(pic, {(x, y) for x, y in drop if deep_in(x + 2.3, y + 1.7) > 0 and y > 9}, DEEP)
-    # its face and shine, from the pose turned round
-    dx, dy = round(cx - 19.6), round(cy - 26.4)
-    for y in range(13, 30):
-        for x in range(14, 32 if y < 29 else 31):
+    paint(pic, {(x, y) for x, y in drop if depth(x + 2.3, y + 1.7) > 0 and y > 9}, DEEP)
+    return pic
+
+
+def face(pic, pose, xs, ys, to):
+    """Copies what is not plain water: eyes, mouth, cheeks; above the eyes only the shine."""
+    for y in ys:
+        for x in xs:
             p = pose.getpixel((x, y))
-            water = abs(p[0] - 133) + abs(p[1] - 205) + abs(p[2] - 252) < 60
-            if (y > 21 or p[0] > 170) and not water:
-                at = (pose.width - 1 - x + dx - (2 if y < 21 else 0), y + dy)
-                if at in drop:
-                    pic.putpixel(at, p)
+            plain = abs(p[0] - WATER[0]) + abs(p[1] - WATER[1]) + abs(p[2] - WATER[2]) < 60
+            if (y > 21 or p[0] > 170) and not plain and pic.getpixel(to(x, y)) in (WATER, DEEP):
+                pic.putpixel(to(x, y), p)
+
+
+def drip(pose, t):
+    cx, cy = 18.3 + .8 * swing(t, .1), 28.3 + .8 * swing(t, .25)
+    belly = cx, cy, 12 + .7 * swing(t, .25), 11 - .8 * swing(t, .25)
+    # From the belly up to the tip, each link swings a little later than the one below.
+    neck = []
+    for i in range(1, 13):
+        u = i / 12
+        neck.append((cx + 1.5 * u + 5 * u ** 2.5 + 3 * u ** 1.5 * swing(t, .1 + .4 * u),
+                     cy - 2 - (15.5 + 1.3 * swing(t, .65)) * u, .8 + 9 * (1 - u) ** 1.25))
+    # The front lip reaches out and draws the rest along.
+    lips = [(cx - 6.5 - 1.8 * swing(t, .75), FLOOR - 1.6, 2.6), (cx + 6, FLOOR - 2.2, 3.4)]
+    # The tail stays on the ground where it is, thins out and breaks up.
+    for i in range(4):
+        gone = (t * FLOW + 8 * i) % FLOW
+        size = (4.6, 3.6, 4.2, 3.2)[i] * max(0, 1 - gone / 18.5) ** .8
+        if size > .6:
+            lips.append((22 + gone, FLOOR - size * .55, size))
+    pic = water(pose.size, belly, neck, lips)
+    dx, dy = round(cx - 19.6), round(cy - 26.4)         # the pose looks right: turned round
+    face(pic, pose, range(14, 31), range(13, 30), lambda x, y: (41 - x + dx - (2 if y < 21 else 0), y + dy))
+    return pic
+
+
+REST = 24                       # frames: two slow wobbles and one blink
+
+
+def rest(idle, blink, n):
+    """Drip standing still, facing you."""
+    t = n / REST
+    cx, cy, wobble = 20, 28.4 + .5 * swing(t, 0, 2), swing(t, 0, 2)
+    neck = []
+    for i in range(1, 13):
+        u = i / 12
+        neck.append((cx + .5 + 2 * u ** 2 * swing(t, .3 * u), cy - 2 - (16 - .9 * wobble) * u, .8 + 9 * (1 - u) ** 1.25))
+    pic = water(idle.size, (cx + .5, cy, 12.2 + .7 * wobble, 11 - .7 * wobble), neck,
+                [(cx - 4 - .8 * wobble, FLOOR - 1.6, 2.2), (cx + 5 + .8 * wobble, FLOOR - 1.6, 2.2)])
+    dy = round(cy - 26.8)
+    face(pic, blink if n == REST - 4 else idle, range(10, 31), range(15, 32), lambda x, y: (x, y + dy))
     return pic
 
 
@@ -189,6 +214,11 @@ if __name__ == "__main__":
         skin.update(stride=count, steps=["step%d.png" % n for n in range(count)])
         for n, file in enumerate(skin["steps"]):
             DRAW[name](pose, n / count).save(os.path.join(out, file), optimize=True)
+        if name == "drip":
+            skin.update(roll=False, rest=["rest%d.png" % n for n in range(REST)])
+            idle, blink = (Image.open(os.path.join(out, f)).convert("RGBA") for f in ("idle.png", "blink.png"))
+            for n, file in enumerate(skin["rest"]):
+                rest(idle, blink, n).save(os.path.join(out, file), optimize=True)
         with open(os.path.join(out, "skin.json"), "w") as f:
             json.dump(skin, f, indent=2)
             f.write("\n")

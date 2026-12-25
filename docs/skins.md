@@ -19,9 +19,10 @@ A buddy (skin) is a folder:
 | `name` | yes | Shown in the panel and in the buddy's lines (24 characters max) |
 | `size` | yes | Width and height of every frame in art pixels (8 to 128) |
 | `frames` | yes | Pose → PNG file name in the same folder; `idle` is required |
-| `roll` | no | 2 to 32 PNG names: one full clockwise turn, evenly spaced, starting upright. Without it the buddy tumbles its normal pose |
+| `roll` | no | 2 to 32 PNG names: one full clockwise turn, evenly spaced, starting upright. Without it the buddy tumbles its normal pose; `false` means it never rolls and walks instead |
 | `steps` | no | 2 to 32 PNG names: one full walk cycle, evenly spaced, facing left (mirrored to walk right). Without it the buddy flips its `walk` pose back and forth, which only suits one that faces you |
 | `stride` | no | 2 to 256: art pixels of ground one walk cycle covers (default 40% of `size`). A planted foot should move back `stride` / number of steps per frame, then it does not slide |
+| `rest` | no | 2 to 32 PNG names: a loop for standing still, 200 ms a frame, blinks included. Without it the buddy breathes its `idle` pose and blinks |
 | `ground` | no | 0 to 16: empty art rows under the feet, so the buddy stands right on the bottom edge |
 | `author` | no | Credit |
 | `accent` | no | `#rrggbb` used for the sleeping "z" |
