@@ -4,7 +4,7 @@
     python3 art/zuzu.py skins/zuzu
 
 Every shape is tested per art pixel, so the eight roll frames are redrawn at
-each angle (not a rotated bitmap) and keep hard edges.
+each angle (not a rotated bitmap) and keep hard edges. So are the walk frames.
 """
 import json, math, os, struct, sys, zlib
 
@@ -12,6 +12,7 @@ N = 40
 C = dict(line="#241a33", hair="#7a3f9d", hairhi="#a565c9", skin="#e0a276", blush="#e87f78",
          freckle="#b06f4c", eye="#241a33", white="#fff8ec", mouth="#8e2f45", tongue="#f08a8a",
          hood="#23a69a", hoodhi="#63d3c1", short="#37477e", boot="#f2705a", strap="#4b3a63",
+         hoodlo="#1a7f77", shortlo="#28295c", bootlo="#b94b43", skinlo="#bd8159",
          lens="#8fdcff", gold="#ffc94a", water="#4db8ff", tear="#6cc8ff")
 
 
@@ -70,13 +71,14 @@ class Pic:
                     + chunk(b"IDAT", zlib.compress(raw, 9)) + chunk(b"IEND", b""))
 
 
-def head(p, dx=0, dy=0, eyes="open", mouth="grin"):
+def head(p, dx=0, dy=0, eyes="open", mouth="grin", turn=0):
     p.shift = (dx, dy)
     for x, y, r in ((12, 13, 5), (28, 13, 5), (14, 8, 5), (26, 8, 5), (20, 6, 5.2), (11, 18, 3.6), (29, 18, 3.6), (20, 12, 9)):
         p.oval(x, y, r, r, "hair")
     for x, y in ((14, 6), (20, 3), (26, 6), (10, 13)):
         p.box(x - 1, y, 3, 1, "hairhi")
         p.box(x - 2, y + 1, 1, 2, "hairhi")
+    p.shift = (dx + turn, dy)                            # the face looks to the side
     p.oval(20, 19, 8.2, 6.6, "skin")
     p.box(12, 11, 16, 2, "strap")
     for x in (16, 24):                                   # goggles pushed up
@@ -124,6 +126,50 @@ def body(p, left=(11, 31), right=(29, 31), feet=((16, 0), (24, 0))):
     for sx, (hx, hy) in ((16, left), (24, right)):
         p.limb(sx, 27, hx, hy, 1.9, "hood")
         p.oval(hx, hy, 1.9, 1.9, "skin")
+
+
+STEPS = 16                                               # walk frames, one art pixel of ground each
+
+
+def foot(phase, high=3):
+    """How far a foot is behind its hip, and off the ground, 0..1 through its step.
+    On the ground it moves back one pixel per frame, so it stays planted."""
+    phase %= 1
+    reach = STEPS // 4
+    if phase < .5:
+        return round(phase * STEPS) - reach, 0
+    t = (phase - .5) * 2
+    return round(math.cos(math.pi * t) * reach), round(high * math.sin(math.pi * t))
+
+
+def step(n):
+    """Walking left, seen a little from the front."""
+    p, t = Pic(), n / STEPS
+    rise = 1 if math.cos(4 * math.pi * (t - .25)) > 0 else 0
+
+    def leg(hip, at, short, boot):
+        back, lift = foot(t + at)
+        p.limb(hip, 33 - rise, hip + back, 35 - lift, 1.9, short)
+        p.box(hip + back - 3, 36 - lift, 5, 3, boot)
+
+    def arm(x, at, sleeve, edge, hand):
+        swing = math.cos(2 * math.pi * (t + at)) * 5     # opposite to the leg on its side
+        hx, hy = x + swing, 32 - rise - abs(swing) * .3
+        p.limb(x, 27 - rise, hx, hy, 2.5, edge)
+        p.limb(x, 27 - rise, hx, hy, 1.7, sleeve)
+        p.oval(hx, hy + .5, 1.9, 1.9, hand)
+
+    arm(17, .5, "hoodlo", "hoodlo", "skinlo")
+    leg(19, .5, "shortlo", "bootlo")
+    p.shift = (0, -rise)
+    p.limb(20, 28, 20, 31, 5.4, "hood")
+    p.box(15, 30, 10, 2, "hoodhi")
+    p.box(15, 34, 10, 2, "short")
+    p.shift = (0, 0)
+    leg(21, 0, "short", "boot")
+    arm(22, 0, "hood", "hoodlo", "skin")
+    head(p, 0, -rise, turn=-2)
+    return p
 
 
 def star(p, x, y, big=False):
@@ -230,8 +276,12 @@ if __name__ == "__main__":
     for i in range(8):
         rolls.append("roll%d.png" % i)
         roll(i * 45).save(os.path.join(out, rolls[i]))
+    steps = []
+    for i in range(STEPS):
+        steps.append("step%d.png" % i)
+        step(i).save(os.path.join(out, steps[i]))
     skin = dict(name="Zuzu", author="Himanshu Koshti", license="MIT", size=N, accent="#a565c9",
-                frames=frames, roll=rolls)
+                frames=frames, roll=rolls, stride=STEPS, steps=steps)
     with open(os.path.join(out, "skin.json"), "w") as f:
         json.dump(skin, f, indent=2)
         f.write("\n")

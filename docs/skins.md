@@ -61,6 +61,6 @@ python -m venv /tmp/v && /tmp/v/bin/pip install pillow numpy
 
 Prompt shape that worked: *"Pixel art sprite sheet of one cute virtual pet character in classic Tamagotchi style, crisp hard pixel edges, limited palette, thick dark outline. The character: … Exactly 12 poses of the SAME character in a strict grid of 4 columns and 3 rows … Row 1: idle; blinking; waving with an exclamation mark; surprised. Row 2: drinking from a glass of water; tilting to stretch its neck; arms straight up; walking. Row 3: jumping with sparkles; sad; sleeping; proud with a star. Plain background, no text."*
 
-Mochi's walk cycle is drawn from its walk pose by `art/mochi_walk.py`.
+The walk cycles are drawn from the walk poses by `art/walk.py` (Zuzu's by `art/zuzu.py`).
 
 Then look at every frame at 1× and 4× and fix the odd pixel by hand.
