@@ -115,6 +115,8 @@ Item {
     function frameUrl(pose) { return root.skin ? root.skinDir + "/" + Skin.frame(root.skin, pose) : "" }
 
     function rollUrl(i) { return root.skin && root.skin.roll.length ? root.skinDir + "/" + root.skin.roll[i % root.skin.roll.length] : "" }
+    function stepUrl(i) { return root.skin && root.skin.steps.length ? root.skinDir + "/" + root.skin.steps[i % root.skin.steps.length] : "" }
+    function restUrl(i) { return root.skin && root.skin.rest.length ? root.skinDir + "/" + root.skin.rest[i % root.skin.rest.length] : "" }
     readonly property bool panelOpen: panel.visible
 
     // ------------------------------------------------------------ screen

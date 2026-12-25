@@ -21,7 +21,7 @@ Remove an installed copy first. After editing QML, run `omarchy-restart-shell` (
 | `core/` | Persistence and the bridge to the bar widget |
 | `ui/` | The buddy window, its speech bubble and the panel |
 | `skins/` | Built-in buddies |
-| `art/` | Source sprite sheets and the cutter |
+| `art/` | Source sprite sheets, the cutter and the walk cycles |
 | `bin/omalife` | Command-line helper |
 
 ## Before a pull request

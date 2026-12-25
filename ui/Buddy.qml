@@ -84,6 +84,7 @@ PanelWindow {
     property real path: -1             // place on the path (engine/Path.js); -1 = not placed yet
     property real turnFrom: 0          // where this roll began, so it starts upright
     property bool stepOn: false
+    property bool goingRight: false    // along the path: the way it faces while walking
     readonly property real maxX: Math.max(0, width - spriteSize)
     readonly property real maxY: Math.max(0, height - spriteSize)
     readonly property real home: maxY + (cornerRight ? maxX : 0)
@@ -104,9 +105,21 @@ PanelWindow {
     readonly property real foot: 2 * unit
     readonly property bool rolling: rollAnim.running
     readonly property bool walking: walkAnim.running || outAnim.running || ledgeAnim.running
-    readonly property bool tumbling: rolling || airborne && thrown
+    readonly property bool rolls: !skin || skin.rolls !== false
+    readonly property bool tumbling: rolling || airborne && thrown && rolls
     readonly property real turn: airborne ? airTurn : (path - turnFrom) / (spriteSize * 0.33) * 180 / Math.PI
     readonly property int rollFrames: skin && skin.roll ? skin.roll.length : 0
+    // Standing still: a loop of its own, or the idle pose breathing and blinking.
+    readonly property int restFrames: skin && skin.rest ? skin.rest.length : 0
+    readonly property bool resting: (pose === "idle" || pose === "blink") && restFrames > 0
+    property int restFrame: 0
+    // Walk frames follow the ground covered, not a clock: planted feet stay put.
+    readonly property int stepFrames: skin && skin.steps ? skin.steps.length : 0
+    readonly property bool stepping: pose === "walk" && stepFrames > 0
+    readonly property real along: (perchId ? perchX : path) + (tripWay ? outBy * spriteSize * Path.heading(tripWay) : 0)
+    property int stepInPlace: 0
+    readonly property int stepFrame: !stepping ? 0 : !walking ? stepInPlace
+        : Skin.stepIndex(Math.round(along / unit) * (goingRight ? 1 : -1), skin.stride, stepFrames)
 
     function setOff() {
         if (!canRoam || maxX < 1 || maxY < 1 || airborne) return
@@ -137,7 +150,7 @@ PanelWindow {
     }
     function stroll(from) {
         var go = Path.next(from, maxX, maxY, 2 * Math.PI * spriteSize * 0.33, Math.random)
-        if (go.mode === "walk") { walk(from, go.to); return }
+        if (go.mode === "walk" || !rolls) { walk(from, go.to); return }
         turnFrom = from
         rollAnim.from = from
         rollAnim.to = go.to
@@ -146,12 +159,15 @@ PanelWindow {
         rollAnim.start()
     }
     function walk(from, to) {
+        goingRight = to > from
         walkAnim.from = from
         walkAnim.to = to
+        walkAnim.easing.type = Easing.Linear
         walkAnim.duration = Math.max(1, Math.abs(to - from) / 70 * 1000)
         walkAnim.start()
     }
     function slide(from, to) {
+        goingRight = Path.heading(tripWay) > 0
         outAnim.from = from
         outAnim.to = to
         outAnim.duration = spriteSize / 70 * 1000
@@ -240,6 +256,7 @@ PanelWindow {
         } else walkLedge(Ledges.spotOn(span, spriteSize, Math.random) - spriteSize / 2 - perchWX)
     }
     function walkLedge(to) {
+        goingRight = to > perchX
         ledgeAnim.from = perchX
         ledgeAnim.to = to
         ledgeAnim.duration = Math.max(1, Math.abs(to - perchX) / 70 * 1000)
@@ -311,14 +328,16 @@ PanelWindow {
         path = maxY + airX
         airborne = false
         if (thrown && animate && Math.abs(airVX) > 60) {
-            // roll on until the speed is gone, ending on its feet
+            // roll (or slide) on until the speed is gone, ending on its feet
             var to = maxY + Path.clamp(airX + Air.slide(airVX), 0, maxX)
+            var anim = rolls ? rollAnim : walkAnim
             turnFrom = to
-            rollAnim.from = path
-            rollAnim.to = to
-            rollAnim.easing.type = Easing.OutQuad
-            rollAnim.duration = Math.max(1, 2 * Math.abs(to - path) / Math.abs(airVX) * 1000)
-            rollAnim.start()
+            goingRight = to > path
+            anim.from = path
+            anim.to = to
+            anim.easing.type = Easing.OutQuad
+            anim.duration = Math.max(1, 2 * Math.abs(to - path) / Math.abs(airVX) * 1000)
+            anim.start()
         }
     }
     // Let go of: it falls, flies, or stays on a wall it was gently put against.
@@ -379,8 +398,8 @@ PanelWindow {
     // a moment for Hyprland to say where the windows are
     Timer { id: thinkTimer; interval: 200; onTriggered: { win.look(); win.setOff() } }
     Timer {
-        // footsteps
-        running: win.walking
+        // footsteps of a skin with a single walk pose
+        running: win.walking && !win.stepFrames
         repeat: true
         interval: 240
         onTriggered: win.stepOn = !win.stepOn
@@ -406,8 +425,8 @@ PanelWindow {
         if (service.mood === "tired") return blinkOn ? "blink" : (flip ? "sad" : "idle")
         return blinkOn ? "blink" : "idle"
     }
-    // the walk and neck poses look alive mirrored back and forth
-    readonly property bool mirrored: walking ? stepOn : (pose === "walk" || pose === "neck") && mirrorOn
+    // the neck pose, and a single walk pose, look alive mirrored back and forth
+    readonly property bool mirrored: stepping ? walking && goingRight : walking ? stepOn : (pose === "walk" || pose === "neck") && mirrorOn
     property bool mirrorOn: false
 
     Timer {
@@ -426,10 +445,24 @@ PanelWindow {
         onTriggered: win.flip = !win.flip
     }
     Timer {
-        running: win.animate && !win.walking && (win.pose === "walk" || win.pose === "neck")
+        running: win.animate && !win.walking && !win.stepping && (win.pose === "walk" || win.pose === "neck")
         repeat: true
         interval: win.pose === "walk" ? 420 : 1500
         onTriggered: win.mirrorOn = !win.mirrorOn
+    }
+    Timer {
+        running: win.animate && win.resting
+        repeat: true
+        interval: 200
+        onTriggered: win.restFrame = (win.restFrame + 1) % win.restFrames
+    }
+    Timer {
+        // asking for a walk: steps on the spot
+        running: win.animate && !win.walking && win.stepping
+        repeat: true
+        // a little slower than walking off
+        interval: win.stepping ? Math.round(1000 * win.unit * win.skin.stride / win.stepFrames / 45) : 800
+        onTriggered: win.stepInPlace = (win.stepInPlace + 1) % win.stepFrames
     }
     Timer {
         // breathing when calm, hopping when calling; whole art pixels only
@@ -462,12 +495,14 @@ PanelWindow {
                 // calls hop up; breathing at the bottom sinks, so the feet never leave the edge
                 // empty art rows under the feet go past the screen edge
                 y: (win.isBottom ? (win.skin ? win.skin.ground : 0) * win.unit : 0)
-                    + (win.tumbling || win.airborne || win.held ? 0 : win.walking ? (win.stepOn ? -win.unit : 0)
+                    + (win.tumbling || win.airborne || win.held || win.stepping || win.resting ? 0 : win.walking ? (win.stepOn ? -win.unit : 0)
                     : win.bob * win.unit * (win.pending ? -2 : win.isBottom ? 1 : -1))
                 width: win.spriteSize
                 height: win.spriteSize
                 source: !win.service ? ""
                     : win.tumbling && win.rollFrames ? win.service.rollUrl(Skin.rollIndex(win.turn, win.rollFrames))
+                    : win.stepping ? win.service.stepUrl(win.stepFrame)
+                    : win.resting ? win.service.restUrl(win.restFrame)
                     : win.service.frameUrl(win.pose)
                 // a skin without roll frames tumbles its normal pose
                 rotation: win.tumbling && !win.rollFrames ? Math.round(win.turn / 45) * 45 : 0

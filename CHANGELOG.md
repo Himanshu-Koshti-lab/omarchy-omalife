@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The built-in buddies really walk: a walk cycle of 16 frames each, facing the way they go, instead of one pose flipped back and forth (which turned Mochi, drawn from the side, around at every step). The frames follow the ground covered, so feet do not slide at any size. Drip flows instead: it slides along, its tip trailing and drops pinching off behind, rests as a wobbling drop, and never rolls.
+- Skins may list `steps`, the frames of a walk cycle, and `stride`, the ground one cycle covers; `rest`, a loop for standing still; and `"roll": false` for a buddy that never rolls.
+
 ## 1.1.1 (2026-12-24)
 
 - The buddy and its panel always stay on screen. A position saved on a wider monitor, another layout or a scaled display (where it is counted in logical pixels) could put them out of sight.

@@ -8,6 +8,11 @@ var FALLBACK = {
   walk: "idle", cheer: "proud", proud: "idle", sad: "idle", sleep: "blink"
 }
 
+function fileList(v) {
+  return Array.isArray(v) && v.length >= 2 && v.length <= 32
+    && v.every(function (f) { return typeof f === "string" && /^[A-Za-z0-9_-]{1,48}\.png$/.test(f) })
+}
+
 function validate(text) {
   var errors = []
   var raw
@@ -26,15 +31,25 @@ function validate(text) {
     frames[p] = f
   }
   if (!frames.idle) errors.push("frames.idle is required")
-  // Optional: one full clockwise turn, evenly spaced, for rolling.
+  // Optional: one full clockwise turn, evenly spaced, for rolling. false = never rolls.
   var roll = []
-  if (raw.roll !== undefined) {
-    var ok = Array.isArray(raw.roll) && raw.roll.length >= 2 && raw.roll.length <= 32
-    for (var j = 0; ok && j < raw.roll.length; j++) {
-      ok = typeof raw.roll[j] === "string" && /^[A-Za-z0-9_-]{1,48}\.png$/.test(raw.roll[j])
-    }
-    if (ok) roll = raw.roll.slice()
+  if (raw.roll !== undefined && raw.roll !== false) {
+    if (fileList(raw.roll)) roll = raw.roll.slice()
     else errors.push("roll must be a list of 2..32 plain .png file names")
+  }
+  // Optional: one full walk cycle, evenly spaced, facing left.
+  var steps = []
+  if (raw.steps !== undefined) {
+    if (fileList(raw.steps)) steps = raw.steps.slice()
+    else errors.push("steps must be a list of 2..32 plain .png file names")
+  }
+  var stride = raw.stride === undefined ? Math.round(size * 0.4) : Math.round(Number(raw.stride))
+  if (steps.length && !(stride >= 2 && stride <= 256)) errors.push("stride must be 2..256 (art pixels one walk cycle covers)")
+  // Optional: a loop for standing still, blinks included.
+  var rest = []
+  if (raw.rest !== undefined) {
+    if (fileList(raw.rest)) rest = raw.rest.slice()
+    else errors.push("rest must be a list of 2..32 plain .png file names")
   }
   // Optional: empty art rows under the feet, so the buddy stands on the edge.
   var ground = raw.ground === undefined ? 0 : Math.round(Number(raw.ground))
@@ -49,6 +64,10 @@ function validate(text) {
       size: size,
       frames: frames,
       roll: roll,
+      rolls: raw.roll !== false,
+      rest: rest,
+      steps: steps,
+      stride: stride,
       ground: ground,
       // pale skins read better on light themes with a soft outline; art decides
       tint: typeof raw.accent === "string" && /^#[0-9a-fA-F]{6}$/.test(raw.accent) ? raw.accent : ""
@@ -62,6 +81,13 @@ function frame(skin, pose) {
   var p = pose, guard = 0
   while (p && !skin.frames[p] && guard++ < 8) p = FALLBACK[p]
   return skin.frames[p] || skin.frames.idle
+}
+
+// Which of n walk frames to show `far` art pixels into a walk, so the feet keep
+// pace with the ground whatever the size and speed.
+function stepIndex(far, stride, n) {
+  if (!(n > 0) || !(stride > 0)) return 0
+  return ((Math.floor(far * n / stride) % n) + n) % n
 }
 
 // Which of n evenly spaced frames shows a clockwise turn of `angle` degrees.
