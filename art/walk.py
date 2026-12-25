@@ -108,66 +108,71 @@ def sprout(pose, t):
     return pic
 
 
-# ---- Drip, a running drop
+# ---- Drip, a running drop: blobs of water that melt together where they meet
 
 WATER, DEEP, NAVY = (133, 205, 252, 255), (74, 179, 244, 255), (2, 7, 50, 255)
-FLOOR = 39                      # last filled row
+FLOOR = 40                      # the ground, just under the last filled row
+FLOW = 32                       # frames: twice as long as a step, water takes its time
+
+
+def melt(a, b, k):
+    """Union of two distances with a soft neck, k pixels wide."""
+    h = max(0, k - abs(a - b)) / k
+    return min(a, b) - h * h * k / 4
 
 
 def drip(pose, t):
-    # Front and rear edge of the puddle move like two feet: one holds on while
-    # the other runs ahead, so the drop spreads out and gathers itself in turn.
-    front, rear = 8 + foot(t, 0)[0], 32 + foot(t + .5, 0)[0]
-    wide = (rear - front - 24) / 8                      # 1 spread out, -1 gathered
-    tip, belly, girth = 7.5 + 2.5 * wide, 25 + 1.5 * wide, 11.7 + .8 * wide
-    lag = math.sin(2 * math.pi * (t - .15))
+    def wave(late, times=1):
+        return math.sin(2 * math.pi * (times * t - late))
 
-    def middle(y):                                      # the higher, the further it trails
-        return 20.5 + (2.8 + 2.4 * lag) * (max(0, 31 - y) / 24) ** 2
+    n = t * FLOW
+    cx, cy = 17 + .8 * wave(.1), 28.3 + .8 * wave(.25)
+    rx, ry = 12 + .7 * wave(.25), 11 - .8 * wave(.25)
+    # From the belly up to the tip, each link swings a little later than the one below.
+    neck = []
+    for i in range(1, 13):
+        u = i / 12
+        neck.append((cx + 1.5 * u + 5 * u ** 2.5 + 3 * u ** 1.5 * wave(.1 + .4 * u),
+                     cy - 2 - (15.5 + 1.3 * wave(.65)) * u, .8 + 9 * (1 - u) ** 1.25))
+    # The front lip reaches out and draws the rest along.
+    lips = [(cx - 6.5 - 1.8 * wave(.75), FLOOR - 1.6, 2.6), (cx + 6, FLOOR - 2.2, 3.4)]
+    # The tail stays on the ground where it is, thins out and breaks up.
+    for i in range(4):
+        gone = (n + 8 * i) % 32
+        x = 21 + gone
+        size = (4.6, 3.6, 4.2, 3.2)[i] * max(0, 1 - gone / 19.5) ** .8
+        if size > .6:
+            lips.append((x, FLOOR - size * .55, size))
 
-    edges = {}
-    for y in range(math.ceil(tip), FLOOR + 1):
-        if y < belly:
-            u = (y + .6 - tip) / (belly + .6 - tip)
-            half = girth * math.sin(math.pi / 2 * u) ** 1.1 * min(1, .45 + 2 * u)
-        else:
-            half = girth * math.sqrt(1 - ((y - belly) / (FLOOR + 1.5 - belly)) ** 2)
-        run = max(0, (y - FLOOR + 4) / 4) ** 1.5         # the puddle under it
-        a = (middle(y) - half) * (1 - run) + front * run
-        b = (middle(y) + half) * (1 - run) + rear * run
-        edges[y] = round(a), round(b)
-    drop = set()
-    for y, (a, b) in edges.items():
-        if y - 1 in edges and y + 1 in edges:           # no lone pixels sticking out
-            a = max(a, min(edges[y - 1][0], edges[y + 1][0]))
-            b = min(b, max(edges[y - 1][1], edges[y + 1][1]))
-        drop |= {(x, y) for x in range(a, b + 1)}
+    def deep_in(x, y):
+        """How far inside the water, below 0 = inside."""
+        d = (math.hypot((x - cx) / rx, (y - cy) / ry) - 1) * min(rx, ry)
+        for i, j, r in neck:
+            d = melt(d, math.hypot(x - i, y - j) - r, 2)
+        for i, j, r in lips:
+            d = melt(d, math.hypot((x - i) / 1.2, y - j) - r, 5)
+        return d
+
+    size = range(1, pose.width - 1)
+    drop = {(x, y) for x in size for y in range(1, FLOOR) if deep_in(x + .5, y + .5) < 0}
+    drop |= {(x, y) for x in range(round(cx) - 6, round(cx) + 7) for y in range(FLOOR - 4, FLOOR)}
+    # no lone pixels sticking out
+    drop -= {(x, y) for x, y in drop
+             if sum(q in drop for q in ((x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1))) == 1}
     pic = Image.new("RGBA", pose.size)
     paint(pic, outline(drop), NAVY)
     paint(pic, drop, WATER)
-    # deep water along the rear, and ripples that stay where they are on the ground
-    paint(pic, {(x, y) for x, y in drop if y > 12 and (x + 1, y) not in drop or y == FLOOR}, DEEP)
-    n = round(t * STEPS)
-    paint(pic, {(x, y) for x, y in drop if y == FLOOR - 1 and (x - n) % 8 < 4
-                and (x - 1, y) in drop}, DEEP)
+    paint(pic, {(x, y) for x, y in drop if deep_in(x + 2.3, y + 1.7) > 0 and y > 9}, DEEP)
     # its face and shine, from the pose turned round
-    dy, dx = round(1 + 1.2 * wide), round(middle(24) - 19.8)
+    dx, dy = round(cx - 19.6), round(cy - 26.4)
     for y in range(13, 30):
         for x in range(14, 32 if y < 29 else 31):
             p = pose.getpixel((x, y))
             water = abs(p[0] - 133) + abs(p[1] - 205) + abs(p[2] - 252) < 60
             if (y > 21 or p[0] > 170) and not water:
-                at = (pose.width - 1 - x + dx, y + dy)
+                at = (pose.width - 1 - x + dx - (2 if y < 21 else 0), y + dy)
                 if at in drop:
                     pic.putpixel(at, p)
-    # a bead stays behind where the rear edge let go
-    left = (t - .5) * STEPS
-    if 1 <= left <= 6:
-        x = 36 + round(left) - 1
-        bead = {(i, y) for i in range(x, x + 2) for y in ((FLOOR - 1, FLOOR) if left < 4 else (FLOOR,))}
-        bead = {(i, y) for i, y in bead if i < pose.width - 1} - drop
-        paint(pic, {q for q in outline(bead) if q not in drop and q[0] < pose.width}, NAVY)
-        paint(pic, bead, WATER)
     return pic
 
 
@@ -180,9 +185,10 @@ if __name__ == "__main__":
             pose = im.convert("RGBA")
         with open(os.path.join(out, "skin.json")) as f:
             skin = json.load(f)
-        skin.update(stride=STEPS, steps=["step%d.png" % n for n in range(STEPS)])
+        count = FLOW if name == "drip" else STEPS
+        skin.update(stride=count, steps=["step%d.png" % n for n in range(count)])
         for n, file in enumerate(skin["steps"]):
-            DRAW[name](pose, n / STEPS).save(os.path.join(out, file), optimize=True)
+            DRAW[name](pose, n / count).save(os.path.join(out, file), optimize=True)
         with open(os.path.join(out, "skin.json"), "w") as f:
             json.dump(skin, f, indent=2)
             f.write("\n")

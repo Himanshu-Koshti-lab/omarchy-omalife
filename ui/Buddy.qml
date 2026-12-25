@@ -446,7 +446,8 @@ PanelWindow {
         // asking for a walk: steps on the spot
         running: win.animate && !win.walking && win.stepping
         repeat: true
-        interval: Math.round(800 / Math.max(1, win.stepFrames))
+        // a little slower than walking off
+        interval: win.stepping ? Math.round(1000 * win.unit * win.skin.stride / win.stepFrames / 45) : 800
         onTriggered: win.stepInPlace = (win.stepInPlace + 1) % win.stepFrames
     }
     Timer {

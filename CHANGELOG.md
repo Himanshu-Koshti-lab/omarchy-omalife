@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- The built-in buddies really walk: a 16-frame walk cycle each, facing the way they go, instead of one pose flipped back and forth (which turned Mochi, drawn from the side, around at every step). The frames follow the ground covered, so feet do not slide at any size. Drip has no need for feet: it flows along on its own puddle.
+- The built-in buddies really walk: a walk cycle of 16 frames each, facing the way they go, instead of one pose flipped back and forth (which turned Mochi, drawn from the side, around at every step). The frames follow the ground covered, so feet do not slide at any size. Drip has no need for feet: in 32 frames it flows along, its tip trailing and drops pinching off behind.
 - Skins may list `steps`, the frames of a walk cycle, and `stride`, the ground one cycle covers.
 
 ## 1.1.1 (2026-12-24)

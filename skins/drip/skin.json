@@ -19,7 +19,7 @@
     "sleep": "sleep.png",
     "proud": "proud.png"
   },
-  "stride": 16,
+  "stride": 32,
   "steps": [
     "step0.png",
     "step1.png",
@@ -36,6 +36,22 @@
     "step12.png",
     "step13.png",
     "step14.png",
-    "step15.png"
+    "step15.png",
+    "step16.png",
+    "step17.png",
+    "step18.png",
+    "step19.png",
+    "step20.png",
+    "step21.png",
+    "step22.png",
+    "step23.png",
+    "step24.png",
+    "step25.png",
+    "step26.png",
+    "step27.png",
+    "step28.png",
+    "step29.png",
+    "step30.png",
+    "step31.png"
   ]
 }
