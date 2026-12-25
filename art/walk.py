@@ -3,8 +3,8 @@
 
     python art/walk.py mochi sprout drip
 
-The pose keeps its own pixels; only the legs are drawn anew for each step. A
-foot on the ground moves back one art pixel per frame while the buddy moves on
+The pose keeps its own pixels; only the legs are drawn anew for each step. Drip
+is water, so it flows instead: only its face is kept. A foot (or puddle edge) on the ground moves back one art pixel per frame while the buddy moves on
 by one, so it stays planted. Steps face left. Zuzu's are in zuzu.py.
 """
 import json, math, os, sys
@@ -76,51 +76,105 @@ def mochi(pose, t):
     return pic
 
 
-# ---- Sprout and Drip, on two; their pose looks right, so it is turned round last
+# ---- Sprout, on two; its pose looks right, so it is turned round last
 
-TWO = {
-    "sprout": dict(ink=(3, 5, 3, 255), near=(73, 187, 100, 255), far=(48, 140, 78, 255),
-                   hips=(18, 21), sole=35, last=32, hem=[(33, 12, 23)], tip=7,
-                   hands=((0, 8, 26, 30), (29, 37, 26, 29))),
-    "drip": dict(ink=(2, 7, 50, 255), near=(74, 179, 244, 255), far=(48, 134, 200, 255),
-                 hips=(20, 23), sole=39, last=35, hem=[(36, 14, 26), (37, 17, 23)], tip=9,
-                 hands=((0, 12, 30, 34), (29, 41, 30, 34))),
-}
+LEAF, STEM, BARK = (73, 187, 100, 255), (48, 140, 78, 255), (3, 5, 3, 255)
+HANDS = ((0, 8, 26, 30), (29, 37, 26, 29))              # x from, to, y from, to
 
 
-def two(pose, t, b):
-    rise = 1 + up(t, 0)
+def sprout(pose, t):
+    rise, sway = 1 + up(t, 0), round(math.sin(2 * math.pi * t))
     top = Image.new("RGBA", pose.size)
-    for y, a, z in b["hem"]:                            # close the body where the feet were
-        paint(top, {(x, y - rise) for x in range(a, z + 1)}, b["ink"])
-    if len(b["hem"]) > 1:
-        y, a, z = b["hem"][-1]
-        paint(top, {(x, y - 1 - rise) for x in range(a, z + 1)}, pose.getpixel((20, y - 2)))
-    sway = round(math.sin(2 * math.pi * t))
+    paint(top, {(x, 33 - rise) for x in range(12, 24)}, BARK)      # close the body where the feet were
     held = []
-    for y in range(b["last"] + 1):
+    for y in range(33):
         for x in range(pose.width):
             p = pose.getpixel((x, y))
             if not p[3]:
                 continue
-            side = next((i for i, (a, z, c, d) in enumerate(b["hands"]) if a <= x <= z and c <= y <= d), -1)
+            side = next((i for i, (a, z, c, d) in enumerate(HANDS) if a <= x <= z and c <= y <= d), -1)
             if side < 0:
-                top.putpixel((x + (sway if y <= b["tip"] else 0), y - rise), p)
+                top.putpixel((x + (sway if y <= 7 else 0), y - rise), p)
             else:                                       # hands take turns going up
                 held.append((x, y - rise - (1 if (t < .5) == (side == 0) else 0), p))
     for x, y, p in held:
         top.putpixel((x, y), p)
     pic = Image.new("RGBA", pose.size)
-    for hip, at, color in ((b["hips"][1], .5, b["far"]), (b["hips"][0], 0, b["near"])):
-        shape = leg(hip, b["last"] - 3, b["sole"], t + at, 2)
-        paint(pic, outline(shape), b["ink"])
+    for hip, at, color in ((21, .5, STEM), (18, 0, LEAF)):
+        shape = leg(hip, 29, 35, t + at, 2)
+        paint(pic, outline(shape), BARK)
         paint(pic, shape, color)
     pic.alpha_composite(top.transpose(Image.Transpose.FLIP_LEFT_RIGHT))
     return pic
 
 
+# ---- Drip, a running drop
+
+WATER, DEEP, NAVY = (133, 205, 252, 255), (74, 179, 244, 255), (2, 7, 50, 255)
+FLOOR = 39                      # last filled row
+
+
+def drip(pose, t):
+    # Front and rear edge of the puddle move like two feet: one holds on while
+    # the other runs ahead, so the drop spreads out and gathers itself in turn.
+    front, rear = 8 + foot(t, 0)[0], 32 + foot(t + .5, 0)[0]
+    wide = (rear - front - 24) / 8                      # 1 spread out, -1 gathered
+    tip, belly, girth = 7.5 + 2.5 * wide, 25 + 1.5 * wide, 11.7 + .8 * wide
+    lag = math.sin(2 * math.pi * (t - .15))
+
+    def middle(y):                                      # the higher, the further it trails
+        return 20.5 + (2.8 + 2.4 * lag) * (max(0, 31 - y) / 24) ** 2
+
+    edges = {}
+    for y in range(math.ceil(tip), FLOOR + 1):
+        if y < belly:
+            u = (y + .6 - tip) / (belly + .6 - tip)
+            half = girth * math.sin(math.pi / 2 * u) ** 1.1 * min(1, .45 + 2 * u)
+        else:
+            half = girth * math.sqrt(1 - ((y - belly) / (FLOOR + 1.5 - belly)) ** 2)
+        run = max(0, (y - FLOOR + 4) / 4) ** 1.5         # the puddle under it
+        a = (middle(y) - half) * (1 - run) + front * run
+        b = (middle(y) + half) * (1 - run) + rear * run
+        edges[y] = round(a), round(b)
+    drop = set()
+    for y, (a, b) in edges.items():
+        if y - 1 in edges and y + 1 in edges:           # no lone pixels sticking out
+            a = max(a, min(edges[y - 1][0], edges[y + 1][0]))
+            b = min(b, max(edges[y - 1][1], edges[y + 1][1]))
+        drop |= {(x, y) for x in range(a, b + 1)}
+    pic = Image.new("RGBA", pose.size)
+    paint(pic, outline(drop), NAVY)
+    paint(pic, drop, WATER)
+    # deep water along the rear, and ripples that stay where they are on the ground
+    paint(pic, {(x, y) for x, y in drop if y > 12 and (x + 1, y) not in drop or y == FLOOR}, DEEP)
+    n = round(t * STEPS)
+    paint(pic, {(x, y) for x, y in drop if y == FLOOR - 1 and (x - n) % 8 < 4
+                and (x - 1, y) in drop}, DEEP)
+    # its face and shine, from the pose turned round
+    dy, dx = round(1 + 1.2 * wide), round(middle(24) - 19.8)
+    for y in range(13, 30):
+        for x in range(14, 32 if y < 29 else 31):
+            p = pose.getpixel((x, y))
+            water = abs(p[0] - 133) + abs(p[1] - 205) + abs(p[2] - 252) < 60
+            if (y > 21 or p[0] > 170) and not water:
+                at = (pose.width - 1 - x + dx, y + dy)
+                if at in drop:
+                    pic.putpixel(at, p)
+    # a bead stays behind where the rear edge let go
+    left = (t - .5) * STEPS
+    if 1 <= left <= 6:
+        x = 36 + round(left) - 1
+        bead = {(i, y) for i in range(x, x + 2) for y in ((FLOOR - 1, FLOOR) if left < 4 else (FLOOR,))}
+        bead = {(i, y) for i, y in bead if i < pose.width - 1} - drop
+        paint(pic, {q for q in outline(bead) if q not in drop and q[0] < pose.width}, NAVY)
+        paint(pic, bead, WATER)
+    return pic
+
+
+DRAW = dict(mochi=mochi, sprout=sprout, drip=drip)
+
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["mochi", *TWO]:
+    for name in sys.argv[1:] or DRAW:
         out = os.path.join(ROOT, name)
         with Image.open(os.path.join(out, "walk.png")) as im:
             pose = im.convert("RGBA")
@@ -128,9 +182,7 @@ if __name__ == "__main__":
             skin = json.load(f)
         skin.update(stride=STEPS, steps=["step%d.png" % n for n in range(STEPS)])
         for n, file in enumerate(skin["steps"]):
-            t = n / STEPS
-            pic = mochi(pose, t) if name == "mochi" else two(pose, t, TWO[name])
-            pic.save(os.path.join(out, file), optimize=True)
+            DRAW[name](pose, n / STEPS).save(os.path.join(out, file), optimize=True)
         with open(os.path.join(out, "skin.json"), "w") as f:
             json.dump(skin, f, indent=2)
             f.write("\n")
